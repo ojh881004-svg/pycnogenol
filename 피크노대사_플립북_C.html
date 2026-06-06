@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>피크노제놀 상담 노하우 — 아트북</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="stylesheet" as="style" crossorigin
+  href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<style>
+/* =====================================================================
+   피크노제놀 상담 노하우 — 페이지 플립 아트북 (Variant C · 도감/모노그래프)
+   순수 CSS 3D transform + GSAP 이징 플립 엔진 (자체 구현, StPageFlip 미사용)
+   GSAP 미로드 시 CSS transition 폴백. prefers-reduced-motion 대응.
+   ===================================================================== */
+
+:root{
+  --paper:#f4ead3;
+  --paper-hi:#fbf4e1;
+  --paper-lo:#e9dcbd;
+  --paper-edge:#dccba3;
+  --endpaper:#ddc9a0;
+  --ink:#27221a;
+  --ink-soft:#5f574708;
+  --ink-mid:#6a604c;
+  --ink-faint:#9b9079;
+  --coral:#f2573c;
+  --coral-deep:#c8401f;
+  --coral-tint:#fbe6df;
+  --sage:#6c8a5f;
+  --sage-deep:#4d6b42;
+  --hl:#f7e64a;
+  --stage-1:#3a2f24;
+  --stage-2:#241c14;
+  --stage-3:#15100a;
+  --line:rgba(39,34,26,.18);
+  --line-soft:rgba(39,34,26,.10);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Times New Roman",Georgia,serif;
+  --sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --flipDur:0.82;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  font-family:var(--sans);
+  color:var(--ink);
+  background:var(--stage-2);
+  background:radial-gradient(135% 100% at 50% 6%, #4b3c2a 0%, #2c2216 48%, #160f08 100%);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  letter-spacing:-.01em;
+}
+/* paper grain over the whole cinematic stage */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.42;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+  mix-blend-mode:overlay;
+}
+/* soft vignette to frame cinematically */
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(120% 80% at 50% 50%, transparent 52%, rgba(8,5,2,.55) 100%);
+}
+
+/* ---------- top meta bar ---------- */
+.topbar{
+  position:fixed;left:0;right:0;top:0;z-index:30;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:14px;padding:clamp(10px,2vh,20px) clamp(16px,4vw,44px);
+  pointer-events:none;
+}
+.brand{
+  display:flex;align-items:baseline;gap:11px;color:#e9d8b6;
+  pointer-events:auto;
+}
+.brand .mk{
+  font-family:var(--serif);font-style:italic;font-weight:600;
+  font-size:clamp(15px,2.1vw,21px);letter-spacing:.01em;color:#f3e3c2;
+}
+.brand .sub{
+  font-size:clamp(9px,1.3vw,11px);letter-spacing:.34em;text-transform:uppercase;
+  color:#b39d76;font-weight:600;
+}
+.chaptag{
+  pointer-events:auto;
+  display:flex;align-items:center;gap:10px;
+  font-size:clamp(10px,1.4vw,12px);letter-spacing:.16em;font-weight:700;
+  color:#e7d4ad;text-transform:uppercase;
+}
+.chaptag .dot{width:7px;height:7px;border-radius:50%;background:var(--coral);box-shadow:0 0 12px rgba(242,87,60,.7);}
+
+/* ---------- stage / book ---------- */
+.stage{
+  position:fixed;inset:0;z-index:5;
+  display:flex;align-items:center;justify-content:center;
+  perspective:2700px;perspective-origin:50% 42%;
+  padding:clamp(46px,9vh,96px) clamp(10px,3vw,40px) clamp(58px,10vh,104px);
+}
+.book{
+  position:relative;
+  display:flex;
+  transform-style:preserve-3d;
+  --bookH:min(82vh, 70vw);
+  --leafW:calc(var(--bookH) * 0.558);   /* leaf aspect tuned to 9:16-ish page */
+  --shift:0px;                          /* JS shifts book so single-page states center */
+  height:var(--bookH);
+  width:calc(var(--leafW) * 2);
+  transform:translateX(var(--shift));
+  transition:transform .6s cubic-bezier(.45,0,.2,1);
+  filter:drop-shadow(0 40px 60px rgba(6,3,1,.62)) drop-shadow(0 8px 18px rgba(6,3,1,.5));
+}
+/* binding / spine shadow stack behind the leaves */
+.book::before{
+  content:"";position:absolute;left:50%;top:-1.4%;height:103%;width:3.2%;
+  transform:translateX(-50%);
+  background:linear-gradient(90deg,
+     rgba(0,0,0,.0) 0%, rgba(20,12,5,.42) 26%, rgba(40,26,12,.62) 50%,
+     rgba(20,12,5,.42) 74%, rgba(0,0,0,.0) 100%);
+  z-index:60;pointer-events:none;border-radius:2px;
+}
+/* the thick espresso book body / page block under leaves */
+.book__base{
+  position:absolute;inset:0;border-radius:5px 12px 12px 5px;
+  background:
+    linear-gradient(90deg,#2a2018 0 1.4%, #5a4630 1.4% 2.6%, #2a2018 2.6% 3.4%, transparent 3.4%);
+  z-index:0;
+}
+.book__base::after{ /* fore-edge page stack lines on right */
+  content:"";position:absolute;top:1.6%;bottom:1.6%;right:-7px;width:9px;
+  border-radius:0 6px 6px 0;
+  background:repeating-linear-gradient(180deg,#e7d8b6 0 2px,#cdba90 2px 4px);
+  box-shadow:2px 0 8px rgba(0,0,0,.4);
+}
+
+/* a "leaf" = one sheet that flips; two faces */
+.leaf{
+  position:absolute;top:0;width:50%;height:100%;
+  transform-style:preserve-3d;
+  transform-origin:left center;     /* spine is at the leaf's left edge (center of book) */
+  will-change:transform;
+}
+.leaf.right{ left:50%; }
+/* z-stacking handled in JS via style.zIndex */
+
+.face{
+  position:absolute;inset:0;
+  -webkit-backface-visibility:hidden;backface-visibility:hidden;
+  overflow:hidden;
+  background:var(--paper);
+  border-radius:3px 7px 7px 3px;
+}
+.face.front{ transform:rotateY(0deg); border-radius:3px 7px 7px 3px;}
+.face.back{ transform:rotateY(180deg); border-radius:7px 3px 3px 7px;}
+/* paper body texture + warmth on each face */
+.face::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:4;
+  background:
+    radial-gradient(140% 120% at var(--gx,0%) 50%, rgba(255,255,255,.16) 0%, transparent 42%),
+    linear-gradient(var(--pg,90deg), rgba(0,0,0,.13) 0%, rgba(0,0,0,.02) 7%, transparent 16%);
+}
+.face.front{ --pg:90deg; --gx:8%; }
+.face.back{ --pg:270deg; --gx:92%; }
+/* dynamic curl shading lit by JS during flip */
+.face .curl{
+  position:absolute;inset:0;pointer-events:none;z-index:6;opacity:0;
+  background:linear-gradient(90deg, rgba(255,250,235,.0), rgba(255,250,235,.0));
+}
+
+/* page padding wrapper */
+.pg{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  padding:clamp(16px,3.1vh,34px) clamp(16px,2.6vw,34px);
+  z-index:2;
+}
+.pg.imgside{ padding:clamp(12px,2.2vh,24px); }
+
+/* page number + footer rule */
+.pgfoot{
+  position:absolute;left:clamp(16px,2.6vw,34px);right:clamp(16px,2.6vw,34px);
+  bottom:clamp(11px,2vh,20px);
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:clamp(9px,1.2vw,11px);color:var(--ink-faint);
+  letter-spacing:.18em;text-transform:uppercase;z-index:3;
+}
+.pgfoot .ln{flex:1;height:1px;margin:0 12px;background:var(--line-soft);}
+.pgfoot .no{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink-mid);}
+.pgfoot .chp{color:var(--coral-deep);font-weight:700;}
+
+/* ---------- image side ---------- */
+.frame{
+  position:relative;flex:1;border-radius:2px;overflow:hidden;
+  background:var(--paper-lo);
+  box-shadow:inset 0 0 0 1px rgba(39,34,26,.12),
+             inset 0 1px 0 rgba(255,255,255,.4),
+             0 10px 26px rgba(40,28,12,.16);
+}
+.frame .amb{
+  position:absolute;inset:-12%;background-size:cover;background-position:center;
+  filter:blur(26px) saturate(1.15) brightness(.92);
+  transform:scale(1.18);opacity:.85;
+}
+.frame .amb::after{content:"";position:absolute;inset:0;background:rgba(244,234,211,.30);}
+.frame .photo{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:contain;object-position:center;z-index:2;
+  filter:drop-shadow(0 8px 18px rgba(20,12,4,.28));
+}
+.frame .corner-tab{
+  position:absolute;left:14px;top:14px;z-index:4;
+  display:flex;align-items:center;gap:7px;
+  padding:5px 11px 5px 9px;border-radius:2px;
+  background:rgba(39,34,26,.74);backdrop-filter:blur(3px);
+  color:#f6ead0;font-size:clamp(9px,1.1vw,11px);font-weight:700;letter-spacing:.12em;
+}
+.frame .corner-tab b{color:var(--hl);font-variant-numeric:tabular-nums;}
+.frame .plate{
+  position:absolute;left:0;right:0;bottom:0;z-index:4;
+  padding:18px 16px 12px;
+  background:linear-gradient(0deg, rgba(28,21,12,.78) 0%, rgba(28,21,12,.0) 100%);
+  color:#f4e7cd;font-family:var(--serif);font-style:italic;
+  font-size:clamp(11px,1.4vw,14px);letter-spacing:.01em;text-align:center;
+  opacity:.96;
+}
+
+/* ---------- text side: editorial typeset ---------- */
+.txt{display:flex;flex-direction:column;height:100%;}
+.kicker{
+  display:flex;align-items:center;gap:11px;margin-bottom:clamp(8px,1.5vh,14px);
+}
+.kicker .num{
+  font-family:var(--serif);font-style:italic;font-weight:700;
+  font-size:clamp(26px,4.6vw,46px);line-height:.8;color:var(--coral);
+}
+.kicker .meta{display:flex;flex-direction:column;gap:3px;}
+.kicker .meta .c{
+  font-size:clamp(9px,1.2vw,11px);letter-spacing:.26em;font-weight:800;
+  text-transform:uppercase;color:var(--coral-deep);
+}
+.kicker .meta .t{
+  font-size:clamp(10px,1.3vw,12.5px);color:var(--ink-mid);font-weight:600;letter-spacing:.02em;
+}
+.rule{height:2px;background:var(--coral);width:46px;margin-bottom:clamp(12px,2vh,20px);position:relative;}
+.rule::after{content:"";position:absolute;left:0;right:-200%;top:50%;height:1px;background:var(--line-soft);}
+
+.script{
+  flex:1;overflow:hidden;display:flex;flex-direction:column;
+  gap:clamp(7px,1.35vh,13px);
+  padding-right:2px;
+}
+/* narration / stage direction */
+.line{font-size:clamp(12px,1.55vw,15px);line-height:1.62;}
+.narr{
+  font-family:var(--serif);color:#473d2c;font-style:italic;
+  font-size:clamp(12.5px,1.62vw,15.5px);line-height:1.6;
+  padding:2px 0 2px 16px;border-left:2px solid var(--sage);
+  position:relative;
+}
+.narr .who{
+  display:block;font-family:var(--sans);font-style:normal;
+  font-size:10px;letter-spacing:.22em;font-weight:800;color:var(--sage-deep);
+  text-transform:uppercase;margin-bottom:3px;
+}
+/* speech bubbles — pharmacist vs customer */
+.say{
+  display:flex;gap:9px;align-items:flex-start;
+}
+.say .tag{
+  flex:0 0 auto;margin-top:2px;
+  display:inline-flex;align-items:center;justify-content:center;
+  width:clamp(38px,4.5vw,46px);height:clamp(20px,2.6vh,23px);border-radius:3px;
+  font-size:clamp(9px,1.1vw,10.5px);font-weight:800;letter-spacing:.04em;
+}
+.say .bub{
+  flex:1;border-radius:3px 12px 12px 12px;padding:clamp(8px,1.3vh,11px) clamp(11px,1.5vw,15px);
+  font-size:clamp(12px,1.52vw,15px);line-height:1.56;position:relative;
+}
+.say.ph .tag{background:var(--coral);color:#fff5ef;}
+.say.ph .bub{background:#fff;color:#36302a;box-shadow:0 1px 0 rgba(39,34,26,.10),inset 0 0 0 1px rgba(242,87,60,.16);}
+.say.cu{flex-direction:row-reverse;}
+.say.cu .tag{background:var(--sage);color:#f3f7ee;}
+.say.cu .bub{background:var(--paper-hi);color:#3a352c;border-radius:12px 3px 12px 12px;box-shadow:0 1px 0 rgba(39,34,26,.10),inset 0 0 0 1px rgba(108,138,95,.22);}
+.say .bub b.hl{background:linear-gradient(180deg,transparent 56%, rgba(247,230,74,.66) 56%);padding:0 1px;font-weight:700;color:#2a2114;}
+mark{background:linear-gradient(180deg,transparent 56%, rgba(247,230,74,.7) 56%);color:inherit;padding:0 1px;}
+
+/* ---------- COVER (front of leaf 0) ---------- */
+.cover{
+  position:absolute;inset:0;overflow:hidden;border-radius:3px 9px 9px 3px;
+  background:
+    radial-gradient(120% 90% at 22% 14%, #4a3a25 0%, #34281a 46%, #221a10 100%);
+  color:#f3e6c8;display:flex;flex-direction:column;
+  padding:clamp(26px,4.4vh,52px) clamp(22px,3.4vw,44px);
+}
+.cover::before{ /* grain */
+  content:"";position:absolute;inset:0;opacity:.5;mix-blend-mode:overlay;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+}
+.cover .border{position:absolute;inset:clamp(13px,1.7vh,20px);border:1px solid rgba(231,212,173,.34);border-radius:3px;pointer-events:none;}
+.cover .border::before{content:"";position:absolute;inset:5px;border:1px solid rgba(231,212,173,.16);}
+.cover .top{position:relative;z-index:2;}
+.cover .imprint{font-size:clamp(9px,1.4vw,12px);letter-spacing:.34em;color:#c6ac7e;font-weight:700;text-transform:uppercase;}
+.cover .mid{position:relative;z-index:2;margin-top:auto;margin-bottom:auto;}
+.cover .ttl{
+  font-family:var(--serif);font-weight:700;line-height:1.08;letter-spacing:-.02em;
+  font-size:clamp(28px,7.2vh,52px);color:#fbeecd;
+}
+.cover .ttl .em{font-style:italic;color:var(--coral);}
+.cover .lead{
+  margin-top:clamp(14px,2.4vh,24px);max-width:30ch;
+  font-size:clamp(12px,1.6vw,16px);line-height:1.66;color:#dcc89f;
+}
+.cover .coralrule{width:60px;height:3px;background:var(--coral);margin:clamp(16px,2.6vh,26px) 0;}
+.cover .bottom{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:flex-end;}
+.cover .bottom .by{font-family:var(--serif);font-style:italic;font-size:clamp(12px,1.5vw,15px);color:#e7d4ad;}
+.cover .bottom .ed{font-size:clamp(9px,1.2vw,11px);letter-spacing:.24em;color:#b39d76;text-transform:uppercase;}
+.cover .motif{
+  position:absolute;right:clamp(20px,3vw,46px);top:38%;z-index:1;opacity:.5;
+}
+
+/* COVER back face = endpaper */
+.endpaper{
+  position:absolute;inset:0;border-radius:9px 3px 3px 9px;
+  background:
+    repeating-linear-gradient(135deg, rgba(176,150,108,.10) 0 11px, transparent 11px 22px),
+    var(--endpaper);
+  display:flex;align-items:center;justify-content:center;
+}
+.endpaper .seal{
+  width:min(46%,180px);aspect-ratio:1;border-radius:50%;
+  border:1px solid rgba(39,34,26,.28);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;
+  color:var(--ink-mid);text-align:center;
+}
+.endpaper .seal .k{font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--coral-deep);font-weight:800;}
+.endpaper .seal .n{font-family:var(--serif);font-style:italic;font-size:clamp(13px,1.6vw,17px);color:var(--ink);}
+
+/* ---------- BACK COVER (closing leaf) ---------- */
+.closing{
+  position:absolute;inset:0;overflow:hidden;border-radius:3px 9px 9px 3px;
+  background:radial-gradient(120% 95% at 78% 88%, #46371f 0%, #30251a 48%, #1f180f 100%);
+  color:#f1e3c5;display:flex;flex-direction:column;justify-content:center;
+  padding:clamp(28px,4.6vh,56px) clamp(24px,3.6vw,46px);
+}
+.closing::before{content:"";position:absolute;inset:0;opacity:.45;mix-blend-mode:overlay;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");}
+.closing .border{position:absolute;inset:clamp(13px,1.7vh,20px);border:1px solid rgba(231,212,173,.3);border-radius:3px;pointer-events:none;}
+.closing .label{font-size:clamp(9px,1.3vw,11px);letter-spacing:.3em;color:#c6ac7e;font-weight:700;text-transform:uppercase;position:relative;z-index:2;}
+.closing h2{position:relative;z-index:2;font-family:var(--serif);font-weight:700;font-size:clamp(24px,4vw,40px);line-height:1.12;margin:clamp(12px,2vh,20px) 0;color:#fbeecd;}
+.closing h2 .em{font-style:italic;color:var(--coral);}
+.closing .sumlist{position:relative;z-index:2;display:flex;flex-direction:column;gap:clamp(9px,1.6vh,15px);margin:clamp(8px,1.6vh,16px) 0;}
+.closing .sumlist li{list-style:none;display:flex;gap:13px;align-items:flex-start;font-size:clamp(12px,1.5vw,15px);line-height:1.55;color:#e8d8b6;}
+.closing .sumlist .n{font-family:var(--serif);font-style:italic;color:var(--coral);font-size:clamp(17px,2.2vw,24px);line-height:1;flex:0 0 auto;width:1.4em;}
+.closing .sign{position:relative;z-index:2;margin-top:clamp(16px,3vh,30px);border-top:1px solid rgba(231,212,173,.28);padding-top:clamp(12px,2vh,18px);}
+.closing .sign .by{font-family:var(--serif);font-style:italic;font-size:clamp(15px,2vw,21px);color:#fbeecd;}
+.closing .sign .ph{font-size:clamp(10px,1.3vw,12px);letter-spacing:.2em;color:#c6ac7e;margin-top:4px;text-transform:uppercase;}
+
+/* ---------- chapter divider mini-band shown on title page text side ---------- */
+.chdiv{display:flex;align-items:center;gap:12px;margin:clamp(10px,1.8vh,18px) 0;}
+.chdiv .bar{height:1px;flex:1;background:var(--line);}
+.chdiv .lbl{font-size:11px;letter-spacing:.26em;font-weight:800;color:var(--coral-deep);text-transform:uppercase;}
+
+/* ---------- first-flip hint + lifted corner ---------- */
+.hint{
+  position:fixed;z-index:40;right:clamp(14px,4vw,46px);bottom:clamp(58px,11vh,96px);
+  display:flex;align-items:center;gap:10px;pointer-events:none;
+  color:#f0dfba;font-size:clamp(11px,1.4vw,14px);letter-spacing:.04em;
+  transition:opacity .5s ease;
+}
+.hint .pill{background:rgba(39,28,14,.66);border:1px solid rgba(231,212,173,.3);
+  padding:8px 14px;border-radius:999px;backdrop-filter:blur(4px);display:flex;gap:9px;align-items:center;}
+.hint .arrow{font-family:var(--serif);font-style:italic;}
+.hint.gone{opacity:0;}
+/* lifted/curled corner peel on cover */
+.peel{
+  position:absolute;right:0;bottom:0;width:clamp(48px,7vw,86px);height:clamp(48px,7vw,86px);
+  z-index:8;cursor:grab;
+}
+.peel::before{ /* the curled triangle */
+  content:"";position:absolute;right:0;bottom:0;width:100%;height:100%;
+  background:linear-gradient(135deg, transparent 50%, var(--paper-hi) 50%);
+  box-shadow:-3px -3px 8px rgba(0,0,0,.28);
+  border-bottom-right-radius:7px;
+  transform-origin:100% 100%;
+  animation:peelpulse 2.6s ease-in-out infinite;
+}
+.peel::after{ /* shadow it casts */
+  content:"";position:absolute;right:0;bottom:0;width:72%;height:72%;
+  background:linear-gradient(135deg, transparent 50%, rgba(0,0,0,.22) 50%);
+}
+@keyframes peelpulse{0%,100%{transform:scale(1);}50%{transform:scale(.86) translate(2%,2%);}}
+
+/* ---------- bottom progress / controls ---------- */
+.footbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;
+  display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,26px);
+  padding:clamp(10px,1.8vh,18px) clamp(16px,4vw,40px);
+}
+.nav{
+  pointer-events:auto;width:clamp(38px,4.6vw,46px);height:clamp(38px,4.6vw,46px);
+  border-radius:50%;border:1px solid rgba(231,212,173,.34);
+  background:rgba(39,28,14,.5);color:#f0dfba;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  font-size:18px;transition:background .2s,transform .15s,opacity .2s;backdrop-filter:blur(4px);
+}
+.nav:hover{background:rgba(60,44,22,.8);transform:translateY(-1px);}
+.nav:active{transform:scale(.94);}
+.nav[disabled]{opacity:.28;cursor:default;pointer-events:none;}
+.progwrap{pointer-events:auto;display:flex;flex-direction:column;gap:7px;min-width:min(46vw,360px);}
+.progmeta{display:flex;justify-content:space-between;font-size:clamp(9px,1.2vw,11px);letter-spacing:.18em;color:#cdb98f;text-transform:uppercase;}
+.progmeta .cur{color:#f3e3c2;font-weight:800;font-variant-numeric:tabular-nums;}
+.progtrack{height:3px;border-radius:3px;background:rgba(231,212,173,.2);overflow:hidden;position:relative;}
+.progbar{position:absolute;left:0;top:0;bottom:0;width:0%;background:linear-gradient(90deg,var(--coral),#f7a05a);border-radius:3px;transition:width .55s cubic-bezier(.4,0,.2,1);}
+/* chapter ticks */
+.progtrack .tick{position:absolute;top:-3px;width:1px;height:9px;background:rgba(231,212,173,.4);}
+
+/* ---------- vein SVG animation styling ---------- */
+.veinwrap{position:absolute;right:12px;bottom:12px;z-index:5;width:clamp(82px,12vw,124px);
+  background:rgba(255,253,247,.9);border:1px solid rgba(39,34,26,.16);border-radius:4px;
+  padding:8px 8px 7px;box-shadow:0 6px 16px rgba(40,28,12,.22);}
+.veinwrap .vcap{font-size:9.5px;font-weight:800;letter-spacing:.05em;color:var(--coral-deep);text-align:center;margin-bottom:5px;}
+.veinwrap .vsub{font-size:8.5px;color:var(--ink-mid);text-align:center;margin-top:4px;letter-spacing:.02em;}
+.vein-wall{transition:none;}
+
+/* ---------- responsive: mobile single page ---------- */
+@media (max-width:880px), (orientation:portrait){
+  .book{ --bookH:min(78vh, 150vw); width:var(--leafW); }
+  .book::before{display:none;}
+  .book__base{border-radius:5px;background:#2a2018;}
+  .book__base::after{display:none;}
+  /* leaves stack as a single page deck: left half hidden, only right used */
+  .leaf{ width:100%; transform-origin:left center; }
+  .leaf.right{ left:0; }
+  /* mobile content: image full-bleed with bottom scrim card */
+  .pg{padding:0;}
+  .pg.txtside{display:none;}     /* mobile uses combined image+scrim faces (built in JS) */
+  .topbar{padding-left:14px;padding-right:14px;}
+  .progwrap{min-width:54vw;}
+  .cover{padding:clamp(24px,5vh,40px) clamp(20px,6vw,32px);}
+  .cover .ttl{font-size:clamp(30px,9vw,46px);line-height:1.12;}
+  .cover .ttl span{white-space:normal !important;word-break:keep-all;}
+}
+/* on mobile we mark book as single mode via class */
+.book.single .leaf{ width:100%; left:0 !important; }
+.book.single::before{display:none;}
+
+/* mobile combined face (image + scrim dialogue) */
+.mface{position:absolute;inset:0;overflow:hidden;background:#1c150d;border-radius:5px;}
+.mface .amb{position:absolute;inset:-12%;background-size:cover;background-position:center;filter:blur(28px) brightness(.7);transform:scale(1.2);}
+.mface .photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:2;}
+.mface .corner-tab{position:absolute;left:12px;top:max(12px,4vh);z-index:5;display:flex;gap:6px;align-items:center;
+  padding:5px 10px;border-radius:3px;background:rgba(28,21,12,.8);color:#f6ead0;font-size:10px;font-weight:700;letter-spacing:.1em;}
+.mface .corner-tab b{color:var(--hl);}
+.mface .scrim{
+  position:absolute;left:0;right:0;bottom:0;z-index:4;max-height:62%;overflow:auto;
+  padding:clamp(40px,9vh,70px) 16px clamp(18px,4vh,30px);
+  background:linear-gradient(0deg, rgba(20,14,7,.97) 0%, rgba(20,14,7,.9) 56%, rgba(20,14,7,0) 100%);
+  -webkit-overflow-scrolling:touch;
+}
+.mface .scrim .mkick{display:flex;align-items:center;gap:9px;margin-bottom:10px;}
+.mface .scrim .mkick .c{font-size:10px;letter-spacing:.22em;font-weight:800;color:#f5b8a6;text-transform:uppercase;}
+.mface .scrim .mkick .r{height:2px;width:30px;background:var(--coral);}
+.mface .scrim .say .bub{font-size:13px;}
+.mface .scrim .say.ph .bub{background:#fbf3e3;color:#2c261d;}
+.mface .scrim .say.cu .bub{background:rgba(108,138,95,.22);color:#eadfca;box-shadow:inset 0 0 0 1px rgba(108,138,95,.4);}
+.mface .scrim .narr{color:#e3d4b3;border-left-color:var(--sage);}
+.mface .scrim .narr .who{color:#aecb9b;}
+.mface .scrim{display:flex;flex-direction:column;gap:9px;}
+.mface .scrim .script{gap:9px;}
+
+/* reduced motion */
+@media (prefers-reduced-motion:reduce){
+  .peel::before{animation:none;}
+}
+/* loading */
+#boot{position:fixed;inset:0;z-index:90;background:radial-gradient(120% 90% at 50% 40%,#3a2d1d,#160f08);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;color:#e7d4ad;transition:opacity .6s ease;}
+#boot.gone{opacity:0;pointer-events:none;}
+#boot .ring{width:44px;height:44px;border-radius:50%;border:2px solid rgba(231,212,173,.25);border-top-color:var(--coral);animation:spin 1s linear infinite;}
+#boot .bt{font-family:var(--serif);font-style:italic;letter-spacing:.04em;font-size:15px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+
+<div id="boot"><div class="ring"></div><div class="bt">페이지를 엮는 중…</div></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mk">Pycnogenol</span>
+    <span class="sub">상담 노하우 아트북</span>
+  </div>
+  <div class="chaptag"><span class="dot"></span><span id="chapNow">들어가며</span></div>
+</header>
+
+<main class="stage" id="stage" aria-label="피크노제놀 상담 노하우 페이지 플립 아트북">
+  <div class="book" id="book">
+    <div class="book__base"></div>
+    <!-- leaves injected by JS -->
+  </div>
+</main>
+
+<div class="hint" id="hint">
+  <span class="pill"><span class="arrow">↻</span> 넘겨보세요</span>
+</div>
+
+<footer class="footbar">
+  <button class="nav" id="prev" aria-label="이전 페이지">‹</button>
+  <div class="progwrap">
+    <div class="progmeta"><span id="progLeft">표지</span><span class="cur" id="progRight">00 / 20</span></div>
+    <div class="progtrack" id="progtrack"><div class="progbar" id="progbar"></div></div>
+  </div>
+  <button class="nav" id="next" aria-label="다음 페이지">›</button>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* ============ DATA: 표지 + 18 cuts + 뒤표지 ============ */
+  // helper builders for the dialogue typeset
+  const S = (s)=>`<div class="say ${s.who}"><span class="tag">${s.who==='ph'?'💬 약사':'💬 손님'}</span><div class="bub">${s.t}</div></div>`;
+  const N = (t,label)=>`<div class="narr"><span class="who">🗣️ ${label||'내레이션'}</span>${t}</div>`;
+
+  const CUTS = [
+    { // 1
+      file:'image.png', chapter:'들어가며', cut:'CUT 1', time:'',
+      kn:'01', kt:'영양제 불모지 약국의 비밀',
+      plate:'내과 약국이 아니어도 피크노제놀은 권할 수 있다',
+      script:[
+        N('“내과 약국 아니어도 피크노제놀 권할 수 있습니다! 20-30대와 외국인만 있는 영양제 불모지 저희 약국의 피크노제놀 사용법, 전수해드리겠습니다!”')
+      ]
+    },
+    { // 2
+      file:'image 1.png', chapter:'들어가며', cut:'CUT 2', time:'',
+      kn:'02', kt:'우리 약국이 가진 두 장면',
+      plate:'주 고객은 20-30대 여성과 외국인 관광객',
+      script:[
+        N('“저희 약국은 만성질환자보다 <mark>20-30대 여성, 외국인 관광객</mark>이 주 고객이에요. 그래서 더 잘 팔리는 두 가지 케이스, 바로 알려드릴게요.”')
+      ]
+    },
+    { // 3
+      file:'image 2.png', chapter:'사례 1 · 치질 재발', cut:'CUT 3', time:'',
+      kn:'03', kt:'첫 번째 손님 — 30대 여성, 치질 재발',
+      plate:'“이렇게 들어오시면, 저는 바로 바르는 약을 드리지 않습니다”',
+      script:[
+        N('첫 번째 손님. <mark>30대 여성, 치질 재발</mark>.'),
+        S({who:'cu',t:'바르는 치질약 하나 주세요.'}),
+        N('“이렇게 들어오시면 저는 바로 바르는 약 안 드려요.”')
+      ]
+    },
+    { // 4
+      file:'image 3.png', chapter:'사례 1 · 치질 재발', cut:'CUT 4', time:'0:13~0:20',
+      kn:'04', kt:'증상부터 짚는다',
+      script:[
+        S({who:'ph',t:'치질 처음이세요? 피가 나거나 통증이 있으신가요?'}),
+        S({who:'cu',t:'한동안 괜찮았는데 어제 술 마셔서 그런가 갑자기 심해졌어요. 아프고 피도 나요.'})
+      ]
+    },
+    { // 5
+      file:'image 4.png', chapter:'사례 1 · 치질 재발', cut:'CUT 5', time:'0:20~0:25',
+      kn:'05', kt:'생활습관을 확인한다',
+      script:[
+        S({who:'ph',t:'평소에도 불편한 느낌이 있으신가요? 과음 자주 하세요?'}),
+        S({who:'cu',t:'네 약간 불편하긴 한데 술 먹으면 가끔 심해져요. 심해지면 좀 아파요.'})
+      ]
+    },
+    { // 6
+      file:'image 5.png', chapter:'사례 1 · 치질 재발', cut:'CUT 6', time:'0:25~0:35',
+      kn:'06', kt:'먹는 약의 원리부터 설명한다',
+      script:[
+        S({who:'ph',t:'생활습관에 따라 재발도 자주하실 텐데 <b class="hl">먹는 약으로 치료하면 좀 더 근본적으로</b> 치료할 수 있어요.'}),
+        S({who:'cu',t:'먹는 것도 있어요? 병원에 가야 하는 줄 알았어요. 먹으면 좋아질까요?'}),
+        S({who:'ph',t:'치질은 단순한 바깥 피부의 문제가 아니에요. 항문쪽 정맥혈관이 중력 영향으로 힘을 잃고 늘어지는 거예요. 바르는 약만 쓰시면 잠깐 나아져도 또 재발해요. 근본적으로는 <b class="hl">정맥순환을 돕고 늘어난 혈관 탄력을 잡아줘야</b> 하는데, 이건 먹는 약으로만 가능해요.'}),
+        S({who:'cu',t:'음… 좋아지기만 한다면 해볼게요. 너무 괴로워요. 이게 제일 좋은 거죠?'})
+      ]
+    },
+    { // 7
+      file:'image 6.png', chapter:'사례 1 · 치질 재발', cut:'CUT 7', time:'0:35~0:42',
+      kn:'07', kt:'단호하게 권하고, 복약을 안내한다',
+      script:[
+        S({who:'ph',t:'꾸준히 드시면 반드시 좋아집니다. <b class="hl">이게 모든 치질약 중에 제일 효과가 좋아요.</b> <span style="opacity:.7;font-size:.92em">(단호한 표정)</span>'}),
+        S({who:'cu',t:'그래요? 그럼 우선 해볼게요.'}),
+        S({who:'ph',t:'증상이 나아질 때까지 저녁에 2알씩 꾸준히 드셔보세요. 따뜻한 물로 5분 정도 좌욕하시면 도움 되고, 화장실은 5분 내로 해결하시는 게 좋아요. 호전되면 1알로 유지, 음주로 재발하면 다시 2알씩 드세요.'})
+      ]
+    },
+    { // 8
+      file:'image 7.png', chapter:'사례 1 · 치질 재발', cut:'CUT 8', time:'0:42~0:46',
+      kn:'08', kt:'망설이면 6정 지카드로',
+      script:[
+        N('망설이시면 6정 지카드를 보여드리면서 —'),
+        S({who:'ph',t:'부담스럽다면 우선 2알씩 3일간 드셔보세요. 효과 있으면 오셔서 꾸준히 드세요! 반복되는 편이라면 꼭 드셔서 관리하시면 좋겠어요.'})
+      ]
+    },
+    { // 9
+      file:'image 8.png', chapter:'사례 1 · 치질 재발', cut:'CUT 9', time:'0:46~0:52',
+      kn:'09', kt:'판매 전략과 재구매',
+      script:[
+        N('반복성이면 처음부터 <mark>30정·60정</mark>, 부담스러워하시면 <mark>6정 지카드</mark>부터. 월 6~7명, 절반 이상 재구매. 치질은 오픈 잘 안 하시니 소개는 적지만, 효과 보신 분들이 다른 건강 고민으로도 다시 오십니다.')
+      ]
+    },
+    { // 10
+      file:'image 9.png', chapter:'사례 2 · 다리 붓기', cut:'CUT 10', time:'0:52~0:55',
+      kn:'10', kt:'두 번째 손님 — 30대 여성, 붓기 고민',
+      plate:'외모 관심이 높고, 이미 신뢰가 쌓인 단골',
+      script:[
+        N('두 번째 손님. <mark>30대 여성, 붓기 고민</mark>. 외모 관심 높고, 이미 3-4번 방문해 신뢰가 쌓인 분이에요.'),
+        S({who:'cu',t:'요즘 다리가 너무 붓고 아파요.'})
+      ]
+    },
+    { // 11
+      file:'image 10.png', chapter:'사례 2 · 다리 붓기', cut:'CUT 11', time:'0:55~1:00',
+      kn:'11', kt:'언제부터, 어떻게 심해졌나',
+      script:[
+        S({who:'ph',t:'언제부터 그래요? 조금씩 증상이 있다가 심해지신 거죠?'}),
+        S({who:'cu',t:'전부터 그러긴 했는데 이번 주에 유독 심하네요. 어제 밤에도 심하더니 오늘은 다리가 저릿저릿해요.'})
+      ]
+    },
+    { // 12
+      file:'image 11.png', chapter:'사례 2 · 다리 붓기', cut:'CUT 12', time:'1:00~1:04',
+      kn:'12', kt:'생활 패턴을 짚는다',
+      script:[
+        S({who:'ph',t:'여성분들이 그런 경우가 많이 있어요. 오래 앉아계시거나 서계시는 경우가 많죠?'}),
+        S({who:'cu',t:'네 하루종일 앉아있어요. 그러면 더 심해지는 것 같기도 하고…'})
+      ]
+    },
+    { // 13 — VEIN MOTION
+      file:'image 12.png', chapter:'사례 2 · 다리 붓기', cut:'CUT 13', time:'1:04~1:13', vein:true,
+      kn:'13', kt:'정맥부전 — 혈관 탄력의 원리',
+      plate:'느슨해진 혈관벽을 다시 “쫀쫀”하게',
+      script:[
+        S({who:'ph',t:'하지정맥 들어보셨죠? 다리 정맥혈관이 중력 영향으로 오래 앉아계시면 힘을 잃고 늘어져요. 그래서 저녁만 되면 다리가 붓고 무겁거나 쥐가 잘 나거든요. <b class="hl">피크노제놀이 느슨해진 혈관벽을 다시 쫀쫀하게</b> 잡아줍니다.'}),
+        S({who:'cu',t:'이게 그래서 그런 거예요? 센시아는 들어봤어요. 이게 더 좋은 거예요? 얼마나 먹으면 될까요?'}),
+        S({who:'ph',t:'센시아도 이런 증상에 쓰지만 피크노제놀이 효과가 훨씬 좋아요. 가격 차이도 별로 안 나서 이왕 드실 거면 더 확실한 걸 드시면 좋겠어요. 저도 매일 서있는 직업이라 챙겨먹는데 다리 무거운 게 싹 사라졌어요.'}),
+        S({who:'cu',t:'그럼 저도 먹어볼래요. 이거 어떻게 먹어요?'})
+      ]
+    },
+    { // 14
+      file:'image 13.png', chapter:'사례 2 · 다리 붓기', cut:'CUT 14', time:'1:13~1:18',
+      kn:'14', kt:'복약법 + 효능 확장 — 비타민처럼 매일',
+      script:[
+        S({who:'ph',t:'개선될 때까지 매일 저녁 2알씩, 좋아지면 1알로 줄여서 드세요. <b class="hl">피곤할 때 비타민 먹듯이, 우리는 피크노제놀을 챙겨먹는다</b>고 생각하시면 돼요. 피로·생리통·편두통 개선에도 좋으니까 평소에 챙겨드시면 여러 가지로 좋아요.'})
+      ]
+    },
+    { // 15
+      file:'image 14.png', chapter:'사례 2 · 다리 붓기', cut:'CUT 15', time:'1:18~1:24',
+      kn:'15', kt:'꿀팁 — 외국인 관광객 응대',
+      plate:'뉴베인보다 효과 좋고, 한 달 기준 더 저렴한 정맥순환제',
+      script:[
+        N('그리고 꿀팁! 일본인 관광객이 뉴베인 찾으면 <mark>“뉴베인보다 효과 좋고 1달 기준 더 저렴한 정맥순환제”</mark>로 설명하세요. 30정·60정 그냥 사가십니다. 미용시술 후 외국인에겐 지카드 1-2개, 수술 후엔 30정 — 반응 정말 좋아요.')
+      ]
+    },
+    { // 16
+      file:'image 15.png', chapter:'사례 2 · 다리 붓기', cut:'CUT 16', time:'1:24~1:27',
+      kn:'16', kt:'성과와 교차 구매',
+      script:[
+        N('월 8명, 절반 재구매. 그리고 이분들이 <mark>피부·피로·스트레스 영양제</mark>까지 같이 사가세요.')
+      ]
+    },
+    { // 17
+      file:'image 16.png', chapter:'정리', cut:'CUT 17', time:'1:27~1:33',
+      kn:'17', kt:'정리하면 세 가지',
+      script:[
+        N('정리하면 세 가지.'),
+        N('하나, 바르는 약 찾는 손님한테 <mark>먹는 약 원리부터</mark> 설명할 것.','① 원리'),
+        N('둘, <mark>“이게 제일 좋아요”</mark> 단호하게 말할 것.','② 단호함'),
+        N('셋, 외국인·젊은 층엔 <mark>비교제품 가격</mark>으로 설득할 것.','③ 비교가격')
+      ]
+    },
+    { // 18
+      file:'image 17.png', chapter:'정리', cut:'CUT 18', time:'1:33~1:36',
+      kn:'18', kt:'마무리',
+      plate:'내과 약국이 아니어도 됩니다',
+      script:[
+        N('“내과 약국 아니어도 됩니다. <mark>파랑새약국 김소연</mark>이었습니다!”')
+      ]
+    }
+  ];
+
+  const FOLDER = ''; // images sit next to this file
+  const enc = (f)=> f.replace(/ /g,'%20'); // URL-encode spaces
+
+  /* ============ build leaves ============ */
+  // Logical pages: [COVER] + 18 cuts + [BACK COVER] = 20 logical pages.
+  // We build a flippable leaf model. On DESKTOP we present a 2-page spread:
+  //   - leftFace = previous content / endpaper, rightFace = current content.
+  // Simpler robust model used here: stack of LEAVES, each leaf has a FRONT and BACK face.
+  // Desktop spread = (front of leaf N) on the LEFT after flip, (back) hidden.
+  // To keep the engine simple & bulletproof we use the classic "deck of right-hand leaves":
+  //   leaf i covers logical page (2i) on its front and (2i+1) on its back.
+  // We compose faces so that turning leaf i forward reveals the next spread.
+  //
+  // Pages sequence we want to read (right side content as you flip):
+  //   p0 COVER, p1 cut1, p2 cut2, ... p18 cut18, p19 BACK COVER  (20 pages)
+  // Build faces list of length = pages; leaf k = [face 2k (front), face 2k+1 (back)].
+
+  const book = document.getElementById('book');
+  const reduce = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const isMobileMQ = ()=> window.matchMedia('(max-width:880px)').matches || window.matchMedia('(orientation:portrait)').matches;
+
+  // ---- face HTML builders ----
+  function imgSideHTML(c){
+    const src = enc(c.file);
+    return `
+      <div class="pg imgside">
+        <div class="frame">
+          <div class="amb" style="background-image:url('${src}')"></div>
+          <img class="photo" src="${src}" alt="${c.cut} 일러스트" loading="lazy" decoding="async" />
+          <div class="corner-tab">${c.cut}${c.time?` · <b>${c.time}</b>`:''}</div>
+          ${c.vein?veinSVG():''}
+          ${c.plate?`<div class="plate">${c.plate}</div>`:''}
+        </div>
+      </div>`;
+  }
+  function txtSideHTML(c){
+    return `
+      <div class="pg txtside">
+        <div class="txt">
+          <div class="kicker">
+            <span class="num">${c.kn}</span>
+            <span class="meta"><span class="c">${c.chapter}</span><span class="t">${c.kt}</span></span>
+          </div>
+          <div class="rule"></div>
+          <div class="script">${c.script.join('')}</div>
+        </div>
+        <div class="pgfoot"><span class="chp">${c.chapter}</span><span class="ln"></span><span class="no">${c.kn} / 18</span></div>
+      </div>`;
+  }
+  function coverHTML(){
+    return `<div class="cover">
+      <div class="border"></div>
+      <div class="top"><span class="imprint">파랑새약국 · 상담 노트</span></div>
+      <div class="mid">
+        <div class="ttl"><span style="white-space:nowrap">영양제 <span class="em">불모지</span></span><br/><span style="white-space:nowrap">약국의 비밀</span></div>
+        <div class="coralrule"></div>
+        <div class="lead">20-30대와 외국인뿐인 약국에서도 통하는, 피크노제놀 상담의 손맛. 두 가지 장면으로 풀어내는 권유의 기술.</div>
+      </div>
+      <div class="bottom">
+        <span class="by">— 피크노제놀 상담 노하우</span>
+        <span class="ed">Edition C · 아트북</span>
+      </div>
+      <svg class="motif" width="120" height="180" viewBox="0 0 120 180" aria-hidden="true">
+        <path d="M60 10 C40 50 40 90 60 130 C80 90 80 50 60 10 Z" fill="none" stroke="#f2573c" stroke-width="1.4" opacity="0.6"/>
+        <path d="M60 40 C50 70 50 100 60 130" fill="none" stroke="#e7d4ad" stroke-width="1" opacity="0.5"/>
+        <path d="M60 60 C70 80 70 105 60 125" fill="none" stroke="#e7d4ad" stroke-width="1" opacity="0.5"/>
+      </svg>
+    </div>`;
+  }
+  function endpaperHTML(){
+    return `<div class="endpaper"><div class="seal">
+        <span class="k">Pycnogenol</span>
+        <span class="n">상담 노하우</span>
+        <span class="k" style="color:#6c8a5f">아트북 · C</span>
+      </div></div>`;
+  }
+  function closingHTML(){
+    return `<div class="closing">
+      <div class="border"></div>
+      <span class="label">마무리 · 정리</span>
+      <h2>내과 약국이<br/>아니어도 <span class="em">됩니다</span></h2>
+      <ul class="sumlist">
+        <li><span class="n">1</span><span>바르는 약을 찾는 손님에게도 <b>먹는 약의 원리</b>부터 설명한다.</span></li>
+        <li><span class="n">2</span><span><b>“이게 제일 좋아요”</b> — 확신을 담아 단호하게 권한다.</span></li>
+        <li><span class="n">3</span><span>외국인·젊은 층에는 <b>비교 제품의 가격</b>으로 설득한다.</span></li>
+      </ul>
+      <div class="sign">
+        <div class="by">파랑새약국 김소연</div>
+        <div class="ph">피크노제놀 상담 노하우 · 끝</div>
+      </div>
+    </div>`;
+  }
+  function veinSVG(){
+    // subtle: loosened (wide, wavy) wall tightens to "쫀쫀" (narrow, taut), with blood cells flowing
+    return `<div class="veinwrap" aria-hidden="true">
+      <div class="vcap">혈관벽 탄력</div>
+      <svg viewBox="0 0 120 150" width="100%" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <clipPath id="vclip"><rect x="22" y="6" width="76" height="138" rx="10"/></clipPath>
+          <linearGradient id="vg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#8fb87f"/><stop offset="1" stop-color="#6c8a5f"/>
+          </linearGradient>
+        </defs>
+        <!-- vessel fill -->
+        <rect x="22" y="6" width="76" height="138" rx="10" fill="#f3dfe0"/>
+        <g clip-path="url(#vclip)">
+          <!-- blood cells -->
+          <g class="vcells" fill="#d6453a">
+            <circle class="vc" cx="60" cy="140" r="6"/>
+            <circle class="vc" cx="48" cy="120" r="5"/>
+            <circle class="vc" cx="72" cy="118" r="5"/>
+            <circle class="vc" cx="58" cy="98" r="6"/>
+            <circle class="vc" cx="70" cy="78" r="5"/>
+            <circle class="vc" cx="50" cy="70" r="5"/>
+          </g>
+        </g>
+        <!-- left + right walls morph from loose(wavy) to taut(straight) -->
+        <path class="vein-wall vw-l" d="M30 8 C18 40 42 70 22 100 C40 130 24 142 30 142"
+              fill="none" stroke="url(#vg)" stroke-width="7" stroke-linecap="round"/>
+        <path class="vein-wall vw-r" d="M90 8 C102 40 78 70 98 100 C80 130 96 142 90 142"
+              fill="none" stroke="url(#vg)" stroke-width="7" stroke-linecap="round"/>
+      </svg>
+      <div class="vsub">느슨 → 쫀쫀</div>
+    </div>`;
+  }
+
+  // mobile combined face (image + bottom scrim dialogue)
+  function mobileFaceHTML(c){
+    const src = enc(c.file);
+    return `<div class="mface">
+      <div class="amb" style="background-image:url('${src}')"></div>
+      <img class="photo" src="${src}" alt="${c.cut} 일러스트" loading="lazy" decoding="async"/>
+      <div class="corner-tab">${c.cut}${c.time?` · <b>${c.time}</b>`:''}</div>
+      ${c.vein?veinSVG():''}
+      <div class="scrim">
+        <div class="mkick"><span class="c">${c.chapter}</span><span class="r"></span></div>
+        <div class="script">${c.script.join('')}</div>
+      </div>
+    </div>`;
+  }
+
+  // ---- build the face sequence ----
+  // pages[0] = cover, pages[1..18] = cuts, pages[19] = closing
+  function buildPages(mobile){
+    const pages=[];
+    pages.push({type:'cover'});
+    for(const c of CUTS){ pages.push({type:'cut', c}); }
+    pages.push({type:'closing'});
+    return pages;
+  }
+
+  // Render a single logical page's content (used for both desktop spread halves & mobile).
+  function pageInnerHTML(page, mobile){
+    if(page.type==='cover')  return mobile?coverHTML():coverHTML();
+    if(page.type==='closing')return closingHTML();
+    // cut
+    if(mobile) return mobileFaceHTML(page.c);
+    return null; // desktop handled by leaf face composition
+  }
+
+  /* ============ LEAF / SPREAD ENGINE ============ */
+  // DESKTOP MODEL (two-page spread):
+  //   We render a fixed left page and right page; flipping moves a leaf over.
+  //   Implementation: a stack of leaves where leaf index L shows:
+  //       front (visible on right when closed-at-L)  = pages[L].right-content
+  //       back  (visible on left after flipped)      = pages[L].left-content
+  //   To make a clean monograph spread we pair pages: spread s shows
+  //       LEFT = imgSide of cut, RIGHT = txtSide of same cut  (illustration | dialogue)
+  //   Cover and closing occupy their own full pages.
+  //
+  // Concretely we create a SHEET list. Each sheet flips around the spine.
+  //   Sheet 0 front  = COVER (right page, book closed)
+  //   Sheet 0 back   = cut1 image (left page of spread 1)
+  //   Sheet 1 front  = cut1 text  (right page of spread 1)
+  //   Sheet 1 back   = cut2 image (left page of spread 2)
+  //   ... pattern: front=text(cut k), back=image(cut k+1)
+  //   Last sheet back = closing.
+  // This yields spreads: [image_k | text_k] exactly.
+
+  let pages = buildPages(false);
+  let mobile = isMobileMQ();
+  let sheets = [];        // DOM leaf elements
+  let faceSpec = [];      // ordered list of face contents (logical reading order)
+  let current = 0;        // index of "current leaf to be flipped next" (0..N) i.e. how many leaves flipped
+  let total = 0;          // number of sheets
+  let locked = false;
+  const FLIP = reduce ? 0.001 : 0.82;
+  const GSAP_OK = (typeof window.gsap !== 'undefined');
+
+  // Build the ordered desktop face list:
+  // faces[0]=cover, faces[1]=img(cut1), faces[2]=txt(cut1), faces[3]=img(cut2)... faces[2k-1]=img(cutk),faces[2k]=txt(cutk)
+  // then ...faces[last]=closing.
+  function buildDesktopFaces(){
+    const faces=[];
+    faces.push({html:coverHTML(), kind:'cover'});
+    CUTS.forEach((c)=>{
+      faces.push({html:imgSideHTML(c), kind:'img', c});
+      faces.push({html:txtSideHTML(c), kind:'txt', c});
+    });
+    faces.push({html:closingHTML(), kind:'closing'});
+    // also an endpaper between cover-back and first? We'll let cover back be cut1 image directly.
+    return faces;
+  }
+
+  function buildMobileFaces(){
+    const faces=[];
+    faces.push({html:coverHTML(), kind:'cover'});
+    CUTS.forEach((c)=> faces.push({html:mobileFaceHTML(c), kind:'m', c}));
+    faces.push({html:closingHTML(), kind:'closing'});
+    return faces;
+  }
+
+  function render(){
+    mobile = isMobileMQ();
+    book.classList.toggle('single', mobile);
+    // clear
+    sheets.forEach(s=>s.remove());
+    sheets=[];
+
+    if(mobile){
+      // SINGLE-PAGE DECK: one leaf per page; front=page content, back=paper show-through.
+      faceSpec = buildMobileFaces();         // [cover, cut1..cut18, closing] = 20 pages
+      total = faceSpec.length;               // one flip per page
+      for(let i=0;i<total;i++){
+        const front = faceSpec[i];
+        const leaf=document.createElement('div');
+        leaf.className='leaf right';
+        leaf.dataset.i=i;
+        const f=document.createElement('div'); f.className='face front';
+        const b=document.createElement('div'); b.className='face back';
+        f.innerHTML = front.html + `<div class="curl"></div>`;
+        // back of a single page: warm paper (so the underside reads as paper while turning)
+        b.innerHTML = `<div class="endpaper" style="border-radius:5px"></div><div class="curl"></div>`;
+        leaf.appendChild(f); leaf.appendChild(b);
+        book.appendChild(leaf);
+        sheets.push(leaf);
+      }
+      current = Math.min(current, total);
+      applyState(true);
+      return;
+    }
+
+    faceSpec = buildDesktopFaces();
+    // sheets: each sheet has front=faces[2i], back=faces[2i+1]
+    total = Math.ceil(faceSpec.length/2);
+
+    for(let i=0;i<total;i++){
+      const front = faceSpec[2*i];
+      const back  = faceSpec[2*i+1] || {html:endpaperHTML(),kind:'end'};
+      const leaf=document.createElement('div');
+      leaf.className='leaf right';
+      leaf.dataset.i=i;
+      const f=document.createElement('div'); f.className='face front';
+      const b=document.createElement('div'); b.className='face back';
+      f.innerHTML = front.html + `<div class="curl"></div>`;
+      b.innerHTML = back.html  + `<div class="curl"></div>`;
+      leaf.appendChild(f); leaf.appendChild(b);
+      book.appendChild(leaf);
+      sheets.push(leaf);
+    }
+    // initial stacking & rotation
+    current = Math.min(current, total);
+    applyState(true);
+  }
+
+  // shift the whole book so single-page states (cover / closing) sit centered on screen
+  function applyShift(){
+    if(mobile){ book.style.setProperty('--shift','0px'); return; }
+    // leaf width in px
+    const half = (book.getBoundingClientRect().width/2); // = one leaf width
+    let s = 0;
+    if(current<=0) s = -half/2;          // closed cover (right leaf) → shift book LEFT to center it
+    else if(current>=total) s = half/2;  // fully open, closing on LEFT leaf → shift book RIGHT to center it
+    book.style.setProperty('--shift', s.toFixed(1)+'px');
+  }
+
+  // place every leaf: flipped leaves rotated -180, unflipped at 0, z-index ordering for realism
+  function applyState(instant){
+    applyShift();
+    for(let i=0;i<total;i++){
+      const leaf=sheets[i];
+      const flipped = i < current;
+      const rot = flipped ? -180 : 0;
+      if(instant || !GSAP_OK || reduce){
+        leaf.style.transform = `rotateY(${rot}deg)`;
+      }
+      // z-index: unflipped stack descends from top; flipped stack ascends.
+      // top-most clickable should be the current leaf (about to flip) on the right,
+      // and the just-flipped leaf on the left.
+      if(flipped){
+        leaf.style.zIndex = 100 + i;        // later-flipped sits on top of earlier-flipped
+      }else{
+        leaf.style.zIndex = 100 + (total - i); // next-to-flip (smallest i) on top of the unflipped stack
+      }
+    }
+    updateChrome();
+  }
+
+  /* ---------- the flip ---------- */
+  function flip(dir){ // dir +1 forward, -1 back
+    if(locked) return;
+    const target = current + dir;
+    if(target<0 || target>total) return;
+    // which leaf moves?
+    const idx = dir>0 ? current : current-1;
+    const leaf = sheets[idx];
+    if(!leaf) { current=target; applyState(true); return; }
+    locked=true;
+    hideHint();
+
+    // ease the book-centering shift in sync with the flip (cover/closing single-page states)
+    {
+      const half = (book.getBoundingClientRect().width/2);
+      let s = 0;
+      if(target<=0) s = -half/2;
+      else if(target>=total) s = half/2;
+      book.style.setProperty('--shift', s.toFixed(1)+'px');
+    }
+
+    // bring moving leaf to front during animation
+    leaf.style.zIndex = 999;
+    const front = leaf.querySelector('.face.front');
+    const back  = leaf.querySelector('.face.back');
+    const curlF = front.querySelector('.curl');
+    const curlB = back.querySelector('.curl');
+
+    const from = dir>0 ? 0 : -180;
+    const to   = dir>0 ? -180 : 0;
+
+    const finish = ()=>{
+      current = target;
+      // reset curls
+      if(curlF) curlF.style.opacity=0;
+      if(curlB) curlB.style.opacity=0;
+      leaf.style.boxShadow='';
+      applyState(true);
+      // small settle
+      locked=false;
+    };
+
+    if(!GSAP_OK || reduce){
+      // CSS / instant fallback
+      if(reduce){
+        leaf.style.transition='none';
+        leaf.style.transform=`rotateY(${to}deg)`;
+        finish();
+      }else{
+        leaf.style.transition=`transform ${0.7}s cubic-bezier(.55,.08,.30,1)`;
+        leaf.style.transform=`rotateY(${to}deg)`;
+        const done=()=>{ leaf.style.transition=''; leaf.removeEventListener('transitionend',done); finish(); };
+        leaf.addEventListener('transitionend',done);
+        // safety
+        setTimeout(()=>{ if(locked){ leaf.style.transition=''; finish(); } }, 1100);
+      }
+      return;
+    }
+
+    // GSAP buttery flip with curl-shadow + spine shading
+    const obj={r:from, c:0};
+    gsap.killTweensOf(obj);
+    gsap.killTweensOf(leaf);
+    gsap.to(obj,{
+      r:to, duration:FLIP, ease:'power2.inOut',
+      onUpdate:()=>{
+        leaf.style.transform=`rotateY(${obj.r}deg)`;
+        // progress 0..1 of the flip
+        const p = Math.abs((obj.r - from)/(to-from));
+        // curved-page shadow: peaks at mid-flip
+        const peak = Math.sin(p*Math.PI);     // 0..1..0
+        // light the leading edge of whichever face is showing
+        const showingBack = Math.abs(obj.r) > 90;
+        const lit = showingBack ? curlB : curlF;
+        const dim = showingBack ? curlF : curlB;
+        if(lit){
+          const dirGrad = (dir>0)
+            ? `linear-gradient(${showingBack?270:90}deg, rgba(0,0,0,${0.42*peak}) 0%, rgba(0,0,0,0) 38%)`
+            : `linear-gradient(${showingBack?270:90}deg, rgba(0,0,0,${0.42*peak}) 0%, rgba(0,0,0,0) 38%)`;
+          lit.style.background=dirGrad;
+          lit.style.opacity=1;
+        }
+        if(dim){ dim.style.opacity=0; }
+        // drop shadow under the lifting leaf
+        leaf.style.filter=`drop-shadow(${ (dir>0?-1:1)*18*peak }px ${10*peak}px ${22*peak}px rgba(8,4,1,${0.4*peak}))`;
+      },
+      onComplete:()=>{ leaf.style.filter=''; finish(); }
+    });
+  }
+
+  /* ---------- corner drag-to-turn ---------- */
+  let dragging=null;
+  function setupDrag(){
+    book.addEventListener('pointerdown', (e)=>{
+      if(locked) return;
+      const rect=book.getBoundingClientRect();
+      const x=e.clientX-rect.left, y=e.clientY-rect.top;
+      const w=rect.width, h=rect.height;
+      // forward grab zone: bottom-right corner of right half
+      const inFwd = x > w*0.72 && y > h*0.55;
+      // back grab zone: bottom-left corner (only when something flipped)
+      const inBack = x < w*0.28 && y > h*0.55 && current>0;
+      if(!inFwd && !inBack) return;
+      const dir = inFwd ? 1 : -1;
+      if(dir>0 && current>=total) return;
+      if(dir<0 && current<=0) return;
+      const idx = dir>0 ? current : current-1;
+      const leaf=sheets[idx];
+      if(!leaf) return;
+      dragging={leaf,dir,startX:e.clientX,w,from:(dir>0?0:-180)};
+      leaf.style.zIndex=999;
+      book.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    book.addEventListener('pointermove',(e)=>{
+      if(!dragging) return;
+      const dx=e.clientX-dragging.startX;
+      // forward: dragging left (negative dx) increases rotation toward -180
+      let frac = dragging.dir>0 ? Math.min(Math.max(-dx/dragging.w,0),1)
+                                : Math.min(Math.max(dx/dragging.w,0),1);
+      const rot = dragging.from + dragging.dir* ( - (dragging.dir>0?1:-1) ) ; // placeholder
+      const target = dragging.dir>0 ? (0 + (-180)*frac) : (-180 + (180)*frac);
+      dragging.leaf.style.transform=`rotateY(${target}deg)`;
+      dragging.frac=frac;
+      // curl shading during drag
+      const front=dragging.leaf.querySelector('.face.front .curl');
+      const back=dragging.leaf.querySelector('.face.back .curl');
+      const peak=Math.sin(frac*Math.PI);
+      const showingBack=Math.abs(target)>90;
+      const lit=showingBack?back:front, dim=showingBack?front:back;
+      if(lit){lit.style.background=`linear-gradient(${showingBack?270:90}deg, rgba(0,0,0,${0.42*peak}) 0%, rgba(0,0,0,0) 40%)`;lit.style.opacity=1;}
+      if(dim) dim.style.opacity=0;
+    });
+    function endDrag(e){
+      if(!dragging) return;
+      const {leaf,dir,frac=0}=dragging;
+      try{ book.releasePointerCapture(e.pointerId);}catch(_){}
+      dragging=null;
+      const commit = frac>0.32;
+      // animate the rest of the way (or back) then finalize via flip-state
+      const startRot = dir>0 ? (-180*frac) : (-180 + 180*frac);
+      const endRot = commit ? (dir>0?-180:0) : (dir>0?0:-180);
+      const front=leaf.querySelector('.face.front .curl');
+      const back=leaf.querySelector('.face.back .curl');
+      const fin=()=>{
+        if(front){front.style.opacity=0;} if(back){back.style.opacity=0;}
+        leaf.style.transition=''; leaf.style.filter='';
+        if(commit){ current += dir; }
+        applyState(true);
+        locked=false;
+      };
+      locked=true;
+      if(GSAP_OK && !reduce){
+        const o={r:startRot};
+        gsap.to(o,{r:endRot,duration:0.42,ease:'power2.out',
+          onUpdate:()=>{leaf.style.transform=`rotateY(${o.r}deg)`;},
+          onComplete:fin});
+      }else{
+        leaf.style.transition='transform .4s ease-out';
+        leaf.style.transform=`rotateY(${endRot}deg)`;
+        const d=()=>{leaf.removeEventListener('transitionend',d);fin();};
+        leaf.addEventListener('transitionend',d);
+        setTimeout(()=>{if(locked)fin();},700);
+      }
+    }
+    book.addEventListener('pointerup',endDrag);
+    book.addEventListener('pointercancel',endDrag);
+  }
+
+  /* ---------- chrome: progress, chapter, nav ---------- */
+  const progBar=document.getElementById('progbar');
+  const progRight=document.getElementById('progRight');
+  const progLeft=document.getElementById('progLeft');
+  const chapNow=document.getElementById('chapNow');
+  const prevBtn=document.getElementById('prev');
+  const nextBtn=document.getElementById('next');
+  const progtrack=document.getElementById('progtrack');
+
+  // Both modes: current 0 = 표지, current 1..18 = CUT 1..18, current >=19 = 뒤표지.
+  function logicalInfo(){
+    let label='', chapter='들어가며', cutNo=0;
+    if(current<=0){ label='표지'; chapter='들어가며'; cutNo=0; }
+    else if(current>=19){ label='뒤표지'; chapter='정리'; cutNo=19; }
+    else {
+      const c = CUTS[current-1];
+      if(c){ chapter=c.chapter.split(' · ')[0]; label=c.cut; cutNo=current; }
+    }
+    return {label,chapter,cutNo,pct: total? Math.min(current/total,1)*100 : 0};
+  }
+  function updateChrome(){
+    const info=logicalInfo();
+    progBar.style.width=info.pct.toFixed(1)+'%';
+    // page X / 20 (표지=1 … 뒤표지=20)
+    const human = info.cutNo>=19 ? 20 : (info.cutNo+1);
+    progRight.textContent = String(human).padStart(2,'0')+' / 20';
+    progLeft.textContent = info.label;
+    chapNow.textContent = info.chapter;
+    prevBtn.disabled = current<=0;
+    nextBtn.disabled = current>=total;
+    // chapter ticks (build once): boundaries at cut3 (사례1), cut10 (사례2), cut17 (정리)
+    if(!progtrack.dataset.ticked && total){
+      const marks=[2,9,16];
+      marks.forEach(m=>{const t=document.createElement('span');t.className='tick';t.style.left=((m/19)*100)+'%';progtrack.appendChild(t);});
+      progtrack.dataset.ticked='1';
+    }
+  }
+
+  /* ---------- input: wheel / keys / swipe ---------- */
+  let wheelLock=false;
+  function onWheel(e){
+    e.preventDefault();
+    if(wheelLock||locked) return;
+    const d = e.deltaY>0 || e.deltaX>0 ? 1 : -1;
+    if(Math.abs(e.deltaY)<4 && Math.abs(e.deltaX)<4) return;
+    wheelLock=true;
+    flip(d);
+    setTimeout(()=>{wheelLock=false;}, reduce?120:( (FLIP*1000)+120 ));
+  }
+  function onKey(e){
+    if(['ArrowRight',' ','PageDown'].includes(e.key)){ e.preventDefault(); flip(1); }
+    else if(['ArrowLeft','PageUp'].includes(e.key)){ e.preventDefault(); flip(-1); }
+    else if(e.key==='Home'){ e.preventDefault(); current=0; applyState(true); }
+    else if(e.key==='End'){ e.preventDefault(); current=total; applyState(true); }
+  }
+  let tsx=0,tsy=0,tst=0;
+  function onTS(e){const t=e.changedTouches[0];tsx=t.clientX;tsy=t.clientY;tst=Date.now();}
+  function onTE(e){
+    if(locked) return;
+    const t=e.changedTouches[0];
+    const dx=t.clientX-tsx, dy=t.clientY-tsy, dt=Date.now()-tst;
+    if(Math.abs(dx)>44 && Math.abs(dx)>Math.abs(dy)*1.2 && dt<700){
+      flip(dx<0?1:-1);
+    } else if(Math.abs(dy)>54 && Math.abs(dy)>Math.abs(dx)*1.2 && dt<700){
+      flip(dy<0?1:-1); // vertical swipe also turns (mobile reading)
+    }
+  }
+
+  /* ---------- hint ---------- */
+  const hintEl=document.getElementById('hint');
+  let hintShown=true;
+  function showHint(){
+    // add a peel corner to the cover front face once leaves exist
+    const coverLeaf=sheets[0];
+    if(coverLeaf){
+      const f=coverLeaf.querySelector('.face.front');
+      if(f && !f.querySelector('.peel')){
+        const peel=document.createElement('div'); peel.className='peel'; f.appendChild(peel);
+      }
+    }
+  }
+  function hideHint(){
+    if(!hintShown) return; hintShown=false;
+    hintEl.classList.add('gone');
+    const peel=book.querySelector('.peel'); if(peel) peel.remove();
+  }
+
+  /* ---------- vein animation (CUT 13) ---------- */
+  function startVein(){
+    if(reduce) return; // respect reduced motion → static (already drawn loosened/neutral)
+    const wraps=book.querySelectorAll('.veinwrap');
+    wraps.forEach(w=>{
+      if(w.dataset.anim) return; w.dataset.anim='1';
+      const l=w.querySelector('.vw-l'), r=w.querySelector('.vw-r');
+      const cells=w.querySelectorAll('.vc');
+      if(!l||!r) return;
+      const loose={ l:"M30 8 C18 40 42 70 22 100 C40 130 24 142 30 142",
+                    r:"M90 8 C102 40 78 70 98 100 C80 130 96 142 90 142" };
+      const taut ={ l:"M32 8 C30 40 30 70 31 100 C30 130 31 142 32 142",
+                    r:"M88 8 C90 40 90 70 89 100 C90 130 89 142 88 142" };
+      if(GSAP_OK){
+        // morph wavy→straight and back ("느슨 → 쫀쫀")
+        const tl=gsap.timeline({repeat:-1, yoyo:true, defaults:{duration:1.6, ease:'sine.inOut'}});
+        tl.fromTo(l,{attr:{d:loose.l}},{attr:{d:taut.l}},0)
+          .fromTo(r,{attr:{d:loose.r}},{attr:{d:taut.r}},0)
+          .fromTo(l,{strokeWidth:7},{strokeWidth:8.5},0)
+          .fromTo(r,{strokeWidth:7},{strokeWidth:8.5},0);
+        // blood cells flow upward, looping
+        cells.forEach((c,i)=>{
+          gsap.to(c,{attr:{cy:'-=150'},duration:3.2+ i*0.25, ease:'none', repeat:-1,
+            modifiers:{ cy:(v)=>{ let n=parseFloat(v); if(n< -10) n+=160; return n; } }});
+        });
+      }else{
+        // CSS fallback: gentle pulse via class toggling
+        let on=false;
+        setInterval(()=>{ on=!on; l.setAttribute('d', on?taut.l:loose.l); r.setAttribute('d', on?taut.r:loose.r); }, 1700);
+      }
+    });
+  }
+
+  /* ---------- init ---------- */
+  function init(){
+    render();
+    setupDrag();
+    showHint();
+    // events
+    window.addEventListener('wheel', onWheel, {passive:false});
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('touchstart', onTS, {passive:true});
+    window.addEventListener('touchend', onTE, {passive:true});
+    prevBtn.addEventListener('click',()=>flip(-1));
+    nextBtn.addEventListener('click',()=>flip(1));
+    // start vein motion (it's offscreen-cheap; SVG always in DOM)
+    startVein();
+    // re-render on resize across the mobile breakpoint
+    let lastMobile=mobile, rt;
+    window.addEventListener('resize',()=>{
+      clearTimeout(rt);
+      rt=setTimeout(()=>{
+        const m=isMobileMQ();
+        if(m!==lastMobile){ lastMobile=m; render(); showHint(); startVein(); }
+      },180);
+    });
+    // boot fade
+    requestAnimationFrame(()=>{
+      const boot=document.getElementById('boot');
+      setTimeout(()=>{ boot.classList.add('gone'); }, 350);
+    });
+  }
+
+  // ensure images-as-faces exist before init; GSAP may or may not be present
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init);
+  else init();
+
+  // expose for QA
+  window.__flip = (d)=>flip(d);
+  window.__state = ()=>({current,total,mobile,GSAP_OK});
+})();
+</script>
+</body>
+</html>

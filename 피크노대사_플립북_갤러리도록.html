@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>피크노제놀 상담 노하우 · 약국 현장 스크랩북 (플립북 B)</title>
+<meta name="description" content="영양제 불모지 약국의 두 손님 이야기 — 약사를 위한 피크노제놀 상담 그림책. StPageFlip으로 한 장씩 넘겨 보세요." />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="stylesheet" as="style" crossorigin
+  href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<style>
+/* =========================================================================
+   피크노제놀 상담 노하우 — 플립북 B (단일 HTML / 자가완결)
+   엔진:  PRIMARY  = StPageFlip (page-flip@2.0.7) — 초실감 3D 페이지 넘김
+          FALLBACK = 순수 CSS 3D leaf-flip + JS(rAF) — 라이브러리 미로드 시
+   아트:  크래프트/마닐라 + 크림 지면 · 잉크 · 코랄 포인트 · 세이지 · 형광노랑 마커
+          테이프/페이퍼클립/괘선 — 약국 현장 스크랩북 / 필드노트 감성 (절제)
+   ========================================================================= */
+:root{
+  --kraft:#caa86f;
+  --kraft-deep:#a98847;
+  --paper:#FBF6EA;
+  --paper-2:#F4ECDA;
+  --paper-edge:#E7D9BD;
+  --ivory:#FFFBF2;
+  --ink:#24221C;
+  --ink-soft:#56503F;
+  --ink-faint:#938A74;
+  --coral:#F2573C;
+  --coral-deep:#D8412A;
+  --sage:#7E9B6E;
+  --sage-deep:#5F7B52;
+  --hi:#FCE45A;
+  --line:rgba(44,42,36,.14);
+  --shadow:rgba(60,48,30,.30);
+  --tape:rgba(226,210,166,.72);
+  --pw: 380px;
+  --ph: 542px;
+  --serif:"Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body{ margin:0; padding:0; height:100%; }
+html{ background:#b9a071; }
+body{
+  font-family:var(--serif);
+  color:var(--ink);
+  background:
+    radial-gradient(140% 110% at 50% -8%, #d8bd88 0%, #c2a368 52%, #a88a52 100%);
+  overflow:hidden;
+  height:100%;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  letter-spacing:-.01em;
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(58% 46% at 50% 34%, rgba(255,251,240,.42), transparent 72%),
+    radial-gradient(120% 58% at 50% 118%, rgba(60,42,16,.26), transparent 60%);
+}
+body::after{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.5; mix-blend-mode:multiply;
+  background-image:var(--noise); background-size:200px 200px;
+}
+
+/* ====================== 무대 ====================== */
+#stage{
+  position:fixed; inset:0; z-index:1;
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; transition:opacity .9s ease .05s;
+}
+#stage.ready{ opacity:1; }
+
+#flipbook{
+  filter:drop-shadow(0 34px 56px rgba(40,28,12,.5));
+  touch-action:pan-y;
+}
+#flipbook .stf__item{ background:transparent; }
+#flipbook .page{ background:var(--paper); }
+
+#spine{
+  position:fixed; z-index:25; pointer-events:none; top:0; height:100%; width:54px;
+  background:linear-gradient(90deg,
+     rgba(40,30,16,0) 0%, rgba(40,30,16,.14) 32%,
+     rgba(40,30,16,.30) 50%, rgba(40,30,16,.14) 68%, rgba(40,30,16,0) 100%);
+  opacity:0; transition:opacity .5s ease;
+}
+#spine.on{ opacity:1; }
+
+/* ====================== 페이지 공통 ====================== */
+.pg{ position:relative; width:100%; height:100%; display:flex; flex-direction:column;
+  background:var(--paper); overflow:hidden; -webkit-user-select:none; user-select:none; }
+.pg .paper-tex{
+  position:absolute; inset:0; pointer-events:none; z-index:3;
+  background-image:var(--noise); background-size:170px 170px;
+  opacity:.5; mix-blend-mode:multiply;
+}
+.pg::after{
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:4;
+  background:
+    radial-gradient(130% 120% at 50% 0%, transparent 70%, rgba(80,60,30,.10)),
+    linear-gradient(90deg, rgba(70,52,24,.20), transparent 12%, transparent 92%, rgba(70,52,24,.05));
+}
+.pg[data-side="left"]::after{
+  background:
+    radial-gradient(130% 120% at 50% 0%, transparent 70%, rgba(80,60,30,.10)),
+    linear-gradient(270deg, rgba(70,52,24,.20), transparent 12%, transparent 92%, rgba(70,52,24,.05));
+}
+
+/* ====================== 텍스트 페이지(조판) ====================== */
+.txt{
+  --fz:1; position:relative;
+  padding: clamp(20px, 4.4cqw, 46px) clamp(22px,5cqw,52px) clamp(20px,3.5cqw,40px);
+  padding-inline-start: clamp(30px, 6.2cqw, 64px);
+  height:100%; display:flex; flex-direction:column; container-type:inline-size;
+  background:linear-gradient(180deg, rgba(255,251,240,.5), rgba(247,240,225,.2));
+}
+.pg[data-side="left"] .txt{
+  padding-inline-start: clamp(22px,5cqw,52px);
+  padding-inline-end: clamp(30px, 6.2cqw, 64px);
+}
+.tcenter{ position:relative; z-index:1; flex:1; min-height:0; display:flex; flex-direction:column; justify-content:center; overflow:hidden; }
+.wm{ position:absolute; right:.12em; bottom:-.06em; z-index:0; pointer-events:none;
+  font-size:clamp(90px,34cqw,210px); font-weight:900; line-height:.78; letter-spacing:-.05em;
+  color:rgba(44,42,36,.045); font-variant-numeric:tabular-nums; }
+.txt.solo .ln-n{
+  font-size:calc(clamp(17px,5cqw,29px) * var(--fz)); line-height:1.5; font-style:normal; font-weight:600;
+  color:var(--ink); border-left:none; padding-left:0;
+}
+.txt.solo .ln-n mark{ font-weight:800; }
+.txt.solo .ln + .ln{ margin-top:.7em; }
+
+.tape{ position:absolute; z-index:6; width:96px; height:26px; background:var(--tape);
+  box-shadow:0 2px 5px rgba(0,0,0,.12); pointer-events:none;
+  border-left:1px dashed rgba(255,255,255,.55); border-right:1px dashed rgba(120,103,78,.35); }
+.tape.tl{ top:-9px; left:30px; transform:rotate(-4deg); }
+.tape.br{ bottom:64px; right:26px; width:70px; transform:rotate(3deg); }
+
+.kick{
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  font-size:clamp(11px,2.7cqw,13.5px); letter-spacing:.08em; color:var(--ink-faint);
+  margin-bottom:.5em;
+}
+.kick .chip{
+  color:var(--sage-deep); background:transparent; border:1.5px solid var(--sage-deep);
+  padding:.16em .7em; border-radius:999px; font-weight:800; letter-spacing:.06em; white-space:nowrap;
+}
+.kick .chip.c1{ color:var(--coral-deep); border-color:var(--coral-deep); }
+.kick .chip.c2{ color:#6a58a0; border-color:#6a58a0; }
+.kick .chip.c3{ color:#357a64; border-color:#357a64; }
+.kick .tc{ font-variant-numeric:tabular-nums; color:var(--ink-faint); letter-spacing:.08em; }
+.kick .tc::before{ content:"\25CF"; font-size:.5em; vertical-align:.35em; margin-right:.5em; color:var(--coral); }
+.scene{
+  font-size:calc(clamp(17px,4.6cqw,25px) * var(--fz)); font-weight:800; color:var(--ink);
+  line-height:1.22; margin:.2em 0 .55em; letter-spacing:-.02em;
+  padding-left:.6em; border-left:3px solid var(--coral);
+}
+.scene .u{ background:linear-gradient(transparent 58%, rgba(252,228,90,.85) 58%); padding:0 .04em; }
+.rule{ height:1px; background:var(--line); margin:.1em 0 .8em; position:relative; }
+.rule::before{ content:""; position:absolute; left:0; top:0; width:34px; height:1px; background:var(--coral); }
+
+.lines{ min-height:0; overflow:auto; padding-right:2px; scrollbar-width:thin; }
+.lines.m{ flex:1 1 auto; }
+.lines::-webkit-scrollbar{ width:5px; } .lines::-webkit-scrollbar-thumb{ background:var(--line); border-radius:9px; }
+.ln{ margin:0 0 calc(clamp(8px,1.9cqw,15px) * var(--fz)); line-height:1.6; font-size:calc(clamp(13px,3.25cqw,16px) * var(--fz)); }
+.ln-n{ color:var(--ink-soft); font-style:italic; padding-left:.85em; border-left:2px solid var(--sage); }
+.ln-s{ color:var(--ink-faint); font-size:.92em; font-style:italic; }
+.ln-p,.ln-c{ display:flex; gap:.6em; align-items:flex-start; }
+.who{
+  flex:0 0 auto; margin-top:.18em; font-size:.7em; font-weight:800; letter-spacing:.03em;
+  padding:.22em .55em; border-radius:6px; line-height:1; white-space:nowrap;
+}
+.ln-p .who{ background:rgba(242,87,60,.14); color:var(--coral-deep); }
+.ln-c .who{ background:rgba(126,155,110,.20); color:var(--sage-deep); }
+.bubble{ flex:1; }
+.ln-p .bubble{ font-weight:600; color:var(--ink); }
+.ln-c .bubble{ color:var(--ink-soft); }
+.stage-d{ color:var(--ink-faint); font-style:italic; font-weight:400; font-size:.9em; }
+mark{ background:linear-gradient(transparent 56%, rgba(252,228,90,.85) 56%); color:inherit; font-weight:700; padding:0 .06em; border-radius:1px; }
+.insights{ list-style:none; margin:.2em 0 0; padding:0; counter-reset:i; }
+.insights li{
+  counter-increment:i; position:relative; padding:.55em 0 .55em 2.4em;
+  font-size:calc(clamp(13px,3.2cqw,16px) * var(--fz)); line-height:1.5; border-top:1px dashed var(--line); font-weight:600;
+}
+.insights li:first-child{ border-top:none; }
+.insights li::before{
+  content:counter(i); position:absolute; left:0; top:.5em; width:1.5em; height:1.5em;
+  display:flex; align-items:center; justify-content:center; border-radius:50%;
+  background:var(--coral); color:#fff; font-weight:800; font-size:.82em;
+}
+.folio{ margin-top:auto; padding-top:.7em; display:flex; justify-content:space-between; align-items:center;
+  font-size:clamp(10px,2.4cqw,12px); color:var(--ink-faint); letter-spacing:.05em; }
+.folio .dot{ color:var(--coral); }
+
+.vein{
+  margin:.4em 0 .2em; padding:.7em .8em; border:1px solid var(--line); border-radius:10px;
+  background:rgba(255,252,244,.6); display:flex; gap:.9em; align-items:center;
+}
+.vein svg{ flex:0 0 auto; width:clamp(74px,18cqw,96px); height:auto; }
+.vein .cap{ font-size:calc(clamp(11px,2.7cqw,13px) * var(--fz)); color:var(--ink-soft); line-height:1.45; }
+.vein .cap b{ color:var(--coral-deep); }
+.vessel-wall{ transition:transform 1.4s cubic-bezier(.5,.05,.2,1); transform-origin:center; }
+.vein.tone .vessel-wall{ transform:scaleX(.58); }
+.rbc{ animation:flow 3.2s linear infinite; }
+@keyframes flow{ from{ transform:translateY(6px); } to{ transform:translateY(-44px); } }
+.grav{ transition:opacity 1.1s ease; }
+.vein.tone .grav{ opacity:.15; }
+
+/* ====================== 삽화 페이지(plate) ====================== */
+.plate{ position:relative; z-index:5; width:100%; height:100%; overflow:hidden; background:var(--paper-2); }
+.plate .amb{
+  position:absolute; inset:-8%; z-index:1;
+  background-size:cover; background-position:center;
+  filter:blur(34px) saturate(1.05) brightness(1.02); transform:scale(1.18); opacity:.9;
+}
+.plate .amb::after{ content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(247,240,225,.34), rgba(247,240,225,.5)); }
+.plate .frame{
+  position:absolute; z-index:3; inset:clamp(14px,3.4cqw,30px);
+  display:flex; align-items:center; justify-content:center; container-type:size;
+}
+.plate img{
+  max-width:100%; max-height:100%; width:auto; height:auto;
+  object-fit:contain; display:block; border-radius:4px;
+  box-shadow:0 14px 30px -12px rgba(40,28,12,.5), 0 3px 10px -4px rgba(40,28,12,.4), 0 0 0 1px rgba(40,28,12,.06);
+  background:#fff;
+}
+.clip{ position:absolute; z-index:6; top:-6px; left:50%; transform:translateX(-50%) rotate(-4deg);
+  width:30px; height:58px; filter:drop-shadow(0 3px 3px rgba(0,0,0,.28)); pointer-events:none; }
+.plate .pcap{
+  position:absolute; z-index:6; left:0; right:0; bottom:0;
+  display:flex; justify-content:space-between; align-items:flex-end;
+  padding:clamp(12px,3cqw,22px) clamp(16px,3.6cqw,28px);
+  font-size:clamp(10px,2.4cqw,12.5px); letter-spacing:.06em; color:var(--ink-soft);
+  text-shadow:0 1px 0 rgba(255,255,255,.5); pointer-events:none;
+}
+.plate .pcap .seq{ font-variant-numeric:tabular-nums; font-weight:800; color:var(--coral-deep); }
+.plate .pcap .ch{ color:var(--ink-faint); }
+.pg .txt, .plate{ container-type:inline-size; }
+
+/* ====================== 표지 / 뒤표지 ====================== */
+.cover, .back{
+  position:relative; z-index:5; width:100%; height:100%;
+  display:flex; flex-direction:column; color:var(--ink);
+  background:
+    radial-gradient(130% 90% at 50% 4%, #efd9ad 0%, #e0c692 56%, #cdaf78 100%);
+  overflow:hidden;
+}
+.cover::after,.back::after{
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background-image:var(--noise); background-size:180px 180px; opacity:.45; mix-blend-mode:multiply;
+}
+.cover .inner::before{ content:""; position:absolute; left:0; top:0; width:100%; height:8px; background:var(--coral); }
+.cover .keyline{ position:absolute; inset:clamp(14px,3.6cqw,26px); border:1px solid rgba(36,34,28,.28); border-radius:3px; pointer-events:none; }
+.cover .inner{ position:relative; z-index:2; flex:1; display:flex; flex-direction:column; padding:clamp(40px,9cqw,70px) clamp(28px,7cqw,54px) clamp(34px,8cqw,64px); container-type:inline-size; }
+.cover .sup{ font-size:clamp(11px,2.8cqw,14px); letter-spacing:.30em; color:var(--sage-deep); }
+.cover .sup b{ color:var(--coral-deep); font-weight:800; letter-spacing:.18em; }
+.cover .title{
+  margin-top:auto; font-size:clamp(34px,11.5cqw,64px); line-height:1.0; font-weight:900; letter-spacing:-.04em; color:var(--ink);
+}
+.cover .title .c{ color:var(--coral); }
+.cover .sub{ margin-top:.6em; font-size:clamp(14px,3.5cqw,19px); line-height:1.45; color:var(--ink-soft); font-weight:500; max-width:22em; }
+.cover .stamp{ margin-top:1.3em; align-self:flex-start; font-size:clamp(10px,2.6cqw,12.5px); font-weight:800; letter-spacing:.16em;
+  color:#7a6038; border:1.5px solid #9a7c4c; border-radius:6px; padding:.5em 1em; transform:rotate(-2deg); opacity:.9; }
+.cover .meta{ margin-top:1.1em; display:flex; gap:.6em; flex-wrap:wrap; font-size:clamp(10.5px,2.6cqw,13px); color:var(--ink-faint); }
+.cover .meta span{ border:1px solid rgba(36,34,28,.2); padding:.32em .7em; border-radius:999px; }
+.cover .turnhint{
+  position:absolute; right:clamp(20px,5cqw,40px); bottom:clamp(20px,5cqw,40px); z-index:3;
+  font-size:clamp(11px,2.7cqw,13.5px); color:var(--ink-soft); display:flex; align-items:center; gap:.5em;
+}
+.cover .turnhint .ar{ display:inline-block; animation:nudge 1.6s ease-in-out infinite; color:var(--coral); }
+@keyframes nudge{ 0%,100%{ transform:translateX(0); opacity:.7 } 50%{ transform:translateX(5px); opacity:1 } }
+.peel{
+  position:absolute; top:0; right:0; z-index:9; width:0; height:0; cursor:pointer;
+  border-style:solid; border-width:0 64px 64px 0;
+  border-color:transparent var(--paper) transparent transparent;
+  filter:drop-shadow(-5px 7px 6px rgba(0,0,0,.35));
+  animation:peelb 2.4s ease-in-out infinite;
+  transition:opacity .5s ease, transform .5s ease;
+}
+.peel::after{ content:""; position:absolute; top:0; left:6px; width:58px; height:58px;
+  background:linear-gradient(225deg, rgba(0,0,0,.16), transparent 60%); }
+@keyframes peelb{ 0%,100%{ border-width:0 56px 56px 0 } 50%{ border-width:0 74px 74px 0 } }
+.peel.gone{ opacity:0; transform:scale(.4); pointer-events:none; }
+
+.back{ background:radial-gradient(130% 95% at 50% 100%, #efd9ad 0%, #e0c692 56%, #cdaf78 100%); }
+.back .inner{ position:relative; z-index:2; flex:1; display:flex; flex-direction:column; justify-content:center; padding:clamp(30px,7cqw,58px) clamp(28px,7cqw,52px); container-type:inline-size; }
+.back .lead{ font-size:clamp(12px,3cqw,15px); letter-spacing:.26em; color:var(--sage-deep); margin-bottom:1.1em; }
+.back .three{ list-style:none; margin:0 0 1.4em; padding:0; counter-reset:b; }
+.back .three li{ counter-increment:b; position:relative; padding:.5em 0 .5em 2.2em; font-size:clamp(13px,3.2cqw,17px); color:var(--ink); line-height:1.45; border-top:1px solid rgba(36,34,28,.12); font-weight:600; }
+.back .three li:first-child{ border-top:none; }
+.back .three li::before{ content:counter(b); position:absolute; left:0; top:.5em; width:1.6em; height:1.6em; display:flex; align-items:center; justify-content:center; border-radius:50%; background:var(--coral); color:#fff; font-weight:800; font-size:.8em; }
+.back .three b{ color:var(--coral-deep); }
+.back .signoff{ font-size:clamp(16px,4cqw,22px); color:var(--ink); font-weight:800; line-height:1.4; }
+.back .colophon{ margin-top:1em; font-size:clamp(11px,2.7cqw,13px); color:var(--ink-faint); line-height:1.6; }
+.restart{
+  margin-top:1.6em; align-self:flex-start; cursor:pointer; font-family:inherit;
+  background:var(--coral); color:#fff; border:none; border-radius:999px;
+  padding:.7em 1.5em; font-size:clamp(12px,3cqw,15px); font-weight:800; letter-spacing:.02em;
+  box-shadow:0 10px 22px -10px rgba(242,87,60,.8); transition:transform .2s ease, box-shadow .2s ease;
+}
+.restart:hover{ transform:translateY(-2px); box-shadow:0 14px 26px -10px rgba(242,87,60,.9); }
+.restart:active{ transform:translateY(0); }
+
+/* ====================== UI 크롬 ====================== */
+#ui{ position:fixed; inset:0; z-index:30; pointer-events:none; }
+.nav{
+  position:absolute; top:50%; transform:translateY(-50%); pointer-events:auto;
+  width:54px; height:54px; border-radius:50%; border:1px solid rgba(243,234,214,.25);
+  background:rgba(28,22,16,.42); color:#f3ead6; cursor:pointer; backdrop-filter:blur(6px);
+  display:flex; align-items:center; justify-content:center; font-size:22px;
+  transition:opacity .3s ease, background .2s ease, transform .2s ease; opacity:.62;
+}
+.nav:hover{ opacity:1; background:rgba(242,87,60,.85); transform:translateY(-50%) scale(1.06); }
+.nav:disabled{ opacity:.12; cursor:default; }
+#prev{ left:max(14px, env(safe-area-inset-left)); }
+#next{ right:max(14px, env(safe-area-inset-right)); }
+
+#hud{
+  position:absolute; left:50%; bottom:max(16px, env(safe-area-inset-bottom));
+  transform:translateX(-50%); pointer-events:auto;
+  display:flex; flex-direction:column; align-items:center; gap:9px; width:min(540px, 88vw);
+}
+.prog{ width:100%; display:flex; gap:6px; }
+.seg{ flex:1; display:flex; flex-direction:column; align-items:center; gap:5px; cursor:pointer; }
+.seg .bar{ width:100%; height:4px; border-radius:9px; background:rgba(36,34,28,.18); overflow:hidden; }
+.seg .bar i{ display:block; height:100%; width:0; background:var(--sage); border-radius:9px; transition:width .45s ease; }
+.seg.c0 .bar i{ background:#b88f2e; } .seg.c1 .bar i{ background:var(--coral); }
+.seg.c2 .bar i{ background:#7a64b0; } .seg.c3 .bar i{ background:#3f8f76; }
+.seg .lab{ font-size:10.5px; letter-spacing:.02em; color:rgba(54,44,26,.5); transition:color .3s ease; white-space:nowrap; }
+.seg.on .lab{ color:var(--ink); font-weight:700; }
+.readout{ display:flex; align-items:center; gap:12px; color:var(--ink-soft); font-size:12.5px; letter-spacing:.04em; }
+.readout .ch{ color:var(--coral-deep); font-weight:700; } .readout .pg{ font-variant-numeric:tabular-nums; }
+.readout .sep{ opacity:.4; }
+
+#firsthint{
+  position:fixed; left:50%; top:max(18px, env(safe-area-inset-top)); transform:translateX(-50%);
+  z-index:40; pointer-events:none; color:#f3ead6; font-size:13px; letter-spacing:.04em;
+  background:rgba(28,22,16,.5); border:1px solid rgba(243,234,214,.2); border-radius:999px;
+  padding:.5em 1.1em; backdrop-filter:blur(6px); transition:opacity .6s ease, transform .6s ease;
+  display:flex; gap:.6em; align-items:center;
+}
+#firsthint .k{ background:rgba(243,234,214,.16); border-radius:5px; padding:.1em .45em; font-size:.88em; }
+#firsthint.gone{ opacity:0; transform:translateX(-50%) translateY(-14px); }
+
+#loader{ position:fixed; inset:0; z-index:80; display:flex; align-items:center; justify-content:center; background:#e7d4ab; transition:opacity .6s ease; }
+#loader.gone{ opacity:0; pointer-events:none; }
+#loader .l{ color:var(--ink-soft); font-size:14px; letter-spacing:.3em; display:flex; flex-direction:column; align-items:center; gap:16px; }
+#loader .ring{ width:34px; height:34px; border:2px solid rgba(60,45,20,.2); border-top-color:var(--coral); border-radius:50%; animation:spin .9s linear infinite; }
+@keyframes spin{ to{ transform:rotate(360deg) } }
+
+/* ====================== 정적/CSS 폴백 ====================== */
+#csbook{ position:relative; width:calc(var(--pw) * 2); height:var(--ph); transform-style:preserve-3d;
+  transition:transform .6s cubic-bezier(.6,.02,.2,1); will-change:transform; display:none; }
+#csbook.on{ display:block; }
+#csbook.mode-single{ width:var(--pw); }
+#csbook::after{ content:""; position:absolute; left:50%; top:50%;
+  width:calc(var(--pw)*2 + 26px); height:calc(var(--ph) + 20px);
+  transform:translate(-50%,-50%) translateZ(-30px);
+  background:linear-gradient(90deg,#caa86f,#dbb87a 8%,#caa86f 50%,#dbb87a 92%,#caa86f);
+  border-radius:8px; box-shadow:0 36px 60px -26px rgba(60,45,20,.5); z-index:-1; }
+#csbook.mode-single::after{ width:calc(var(--pw) + 22px); }
+#stage.cs{ perspective:2600px; perspective-origin:50% 44%; }
+.leaf{ position:absolute; top:0; left:50%; width:50%; height:100%; transform-origin:left center; transform-style:preserve-3d; will-change:transform; }
+#csbook.mode-single .leaf{ left:0; width:100%; }
+.face{ position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; overflow:hidden;
+  background:var(--paper); border-radius:3px 7px 7px 3px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.18); display:flex; flex-direction:column; }
+.face.back{ transform:rotateY(180deg); border-radius:7px 3px 3px 7px; }
+.flip-shade{ position:absolute; inset:0; z-index:7; pointer-events:none; opacity:0; background:linear-gradient(90deg, rgba(20,12,2,0), rgba(20,12,2,.5)); }
+.face.back .flip-shade{ background:linear-gradient(270deg, rgba(20,12,2,0), rgba(20,12,2,.5)); }
+
+#fallback{ display:none; }
+
+@media (max-width:560px){
+  .nav{ width:46px; height:46px; font-size:19px; }
+  .seg .lab{ font-size:9.5px; }
+}
+@media (prefers-reduced-motion: reduce){
+  .ar,.peel,.rbc,#loader .ring{ animation:none !important; }
+}
+</style>
+</head>
+<body>
+
+<div id="loader"><div class="l"><div class="ring"></div><div>페이지를 엮는 중…</div></div></div>
+
+<div id="stage" aria-label="피크노제놀 상담 그림책">
+  <div id="flipbook"></div>
+  <div id="csbook"></div>
+</div>
+<div id="spine"></div>
+
+<div id="firsthint"><span>책장을 넘겨 보세요</span><span class="k">&rarr;</span><span class="k">스크롤</span><span class="k">스와이프</span><span class="k">모서리 드래그</span></div>
+
+<div id="ui">
+  <button id="prev" class="nav" aria-label="이전 장" title="이전 (&larr;)">&lsaquo;</button>
+  <button id="next" class="nav" aria-label="다음 장" title="다음 (&rarr; / Space)">&rsaquo;</button>
+  <div id="hud">
+    <div class="prog" id="prog"></div>
+    <div class="readout">
+      <span class="ch" id="chName">표지</span>
+      <span class="sep">·</span>
+      <span class="pg"><span id="pgNow">표지</span></span>
+    </div>
+  </div>
+</div>
+
+<noscript><div id="fallback" style="display:block;color:#eee;padding:24px;">자바스크립트를 켜면 책으로 넘겨볼 수 있어요.</div></noscript>
+
+<script>
+(function(){
+"use strict";
+
+var NOISE = "data:image/svg+xml;utf8," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="170" height="170">'+
+  '<filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>'+
+  '<feColorMatrix type="saturate" values="0"/></filter>'+
+  '<rect width="100%" height="100%" filter="url(#n)" opacity="0.5"/></svg>'
+);
+document.documentElement.style.setProperty('--noise', 'url("'+NOISE+'")');
+
+function enc(name){ return name.replace(/ /g,'%20'); }
+
+var CH = [
+  {name:'들어가며',        cls:'c0'},
+  {name:'사례 ① · 치질',  cls:'c1'},
+  {name:'사례 ② · 붓기',  cls:'c2'},
+  {name:'정리',           cls:'c3'}
+];
+
+var CUTS = [
+  { img:'image.png', ch:0, time:'0:00', scene:'영양제 <u>불모지</u> 약국의 비밀',
+    blocks:[
+      {role:'n', text:'“내과 약국 아니어도 피크노제놀, 권할 수 있습니다. 20-30대와 외국인만 있는 ‘영양제 불모지’ 저희 약국의 피크노제놀 사용법, 전수해 드릴게요.”'}
+    ]},
+  { img:'image 1.png', ch:0, time:'0:04', scene:'주 고객은 <u>젊은 여성과 관광객</u>',
+    blocks:[
+      {role:'n', text:'“저희 약국은 만성질환자보다 20-30대 여성, 외국인 관광객이 주 고객이에요. 그래서 더 잘 팔리는 두 가지 케이스, 바로 알려드릴게요.”'}
+    ]},
+  { img:'image 2.png', ch:1, time:'0:08', scene:'첫 번째 손님 · <u>치질 재발</u>',
+    blocks:[
+      {role:'c', text:'“바르는 치질약 하나 주세요.”'},
+      {role:'n', text:'이렇게 들어오시면, 저는 바로 바르는 약을 드리지 않아요.'}
+    ]},
+  { img:'image 3.png', ch:1, time:'0:13', scene:'① 증상·불편함 정도 파악',
+    blocks:[
+      {role:'p', text:'“치질 처음이세요? 피가 나거나 통증이 있으신가요?”'},
+      {role:'c', text:'“한동안 괜찮았는데 어제 술 마셔서 그런가 갑자기 심해졌어요. 아프고 피도 나요.”'}
+    ]},
+  { img:'image 4.png', ch:1, time:'0:20', scene:'② 생활패턴 질문',
+    blocks:[
+      {role:'p', text:'“평소에도 불편한 느낌이 있으신가요? 과음 자주 하세요?”'},
+      {role:'c', text:'“네, 약간 불편하긴 한데 술 먹으면 가끔 심해져요. 심해지면 좀 아파요.”'}
+    ]},
+  { img:'image 5.png', ch:1, time:'0:25', scene:'③ 원리 + <u>먹는 약</u> 설명',
+    blocks:[
+      {role:'p', text:'“생활습관에 따라 재발도 자주 하실 텐데, 먹는 약으로 치료하면 좀 더 근본적으로 치료할 수 있어요.”'},
+      {role:'c', text:'“먹는 것도 있어요? 병원에 가야 하는 줄 알았어요. 먹으면 좋아질까요?”'},
+      {role:'p', text:'“치질은 단순한 바깥 피부의 문제가 아니에요. 항문쪽 정맥혈관이 중력 영향으로 힘을 잃고 늘어지는 거예요. 바르는 약만 쓰시면 잠깐 나아져도 또 재발해요. 근본적으로는 <mark>정맥순환을 돕고 늘어난 혈관 탄력을 잡아줘야</mark> 하는데, 이건 먹는 약으로만 가능해요.”'},
+      {role:'c', text:'“음… 좋아지기만 한다면 해볼게요. 너무 괴로워요. 이게 제일 좋은 거죠?”'}
+    ]},
+  { img:'image 6.png', ch:1, time:'0:35', scene:'④ 단호하게 효과 강조 · 복약 안내',
+    blocks:[
+      {role:'p', text:'“꾸준히 드시면 반드시 좋아집니다. 이게 모든 치질약 중에 제일 효과가 좋아요.” <em class="stage-d">— 단호한 표정으로</em>'},
+      {role:'c', text:'“그래요? 그럼 우선 해볼게요.”'},
+      {role:'p', text:'“증상이 나아질 때까지 <mark>저녁에 2알씩</mark> 꾸준히 드셔보세요. 따뜻한 물로 5분 정도 좌욕하시면 도움 되고, 화장실은 5분 내로 해결하시는 게 좋아요. 호전되면 1알로 유지, 음주로 재발하면 다시 2알씩 드세요.”'}
+    ]},
+  { img:'image 7.png', ch:1, time:'0:42', scene:'거절 대응 · <u>6정 지카드</u>',
+    blocks:[
+      {role:'n', text:'망설이시면 6정 지카드를 보여드리면서—'},
+      {role:'p', text:'“부담스럽다면 우선 2알씩 3일간 드셔보세요. 효과 있으면 오셔서 꾸준히 드세요! 반복되는 편이라면 꼭 드셔서 관리하시면 좋겠어요.”'}
+    ]},
+  { img:'image 8.png', ch:1, time:'0:46', scene:'판매 구성 + 매출 기여도',
+    blocks:[
+      {role:'n', text:'반복성이면 처음부터 30정·60정, 부담스러워하시면 6정 지카드부터. <mark>월 6~7명, 절반 이상 재구매.</mark> 치질은 오픈 잘 안 하시니 소개는 적지만, 효과 보신 분들이 다른 건강 고민으로도 다시 오십니다.'}
+    ]},
+  { img:'image 9.png', ch:2, time:'0:52', scene:'두 번째 손님 · <u>다리 붓기</u>',
+    blocks:[
+      {role:'n', text:'두 번째 손님. 30대 여성, 붓기 고민. 외모 관심이 높고, 이미 3-4번 방문해 신뢰가 쌓인 분이에요.'},
+      {role:'c', text:'“요즘 다리가 너무 붓고 아파요.”'}
+    ]},
+  { img:'image 10.png', ch:2, time:'0:55', scene:'① 구체적 증상 체크',
+    blocks:[
+      {role:'p', text:'“언제부터 그래요? 조금씩 증상이 있다가 심해지신 거죠?”'},
+      {role:'c', text:'“전부터 그러긴 했는데 이번 주에 유독 심하네요. 어제 밤에도 심하더니 오늘은 다리가 저릿저릿해요.”'}
+    ]},
+  { img:'image 11.png', ch:2, time:'1:00', scene:'② 공감',
+    blocks:[
+      {role:'p', text:'“여성분들이 그런 경우가 많이 있어요. 오래 앉아계시거나 서계시는 경우가 많죠?”'},
+      {role:'c', text:'“네, 하루종일 앉아있어요. 그러면 더 심해지는 것 같기도 하고…”'}
+    ]},
+  { img:'image 12.png', ch:2, time:'1:04', scene:'③ <u>정맥부전</u> 혈관 탄력 원리', vein:true,
+    blocks:[
+      {role:'p', text:'“하지정맥 들어보셨죠? 다리 정맥혈관이 중력 영향으로, 오래 앉아계시면 힘을 잃고 늘어져요. 그래서 저녁만 되면 다리가 붓고 무겁거나 쥐가 잘 나거든요. <mark>피크노제놀이 느슨해진 혈관벽을 다시 쫀쫀하게</mark> 잡아줍니다.”'},
+      {role:'c', text:'“이게 그래서 그런 거예요? 센시아는 들어봤어요. 이게 더 좋은 거예요? 얼마나 먹으면 될까요?”'},
+      {role:'p', text:'“센시아도 이런 증상에 쓰지만 피크노제놀이 효과가 훨씬 좋아요. 가격 차이도 별로 안 나서 이왕 드실 거면 더 확실한 걸 드시면 좋겠어요. 저도 매일 서있는 직업이라 챙겨먹는데 다리 무거운 게 싹 사라졌어요.”'},
+      {role:'c', text:'“그럼 저도 먹어볼래요. 이거 어떻게 먹어요?”'}
+    ]},
+  { img:'image 13.png', ch:2, time:'1:13', scene:'④ 복약법 + <u>효능 확장</u>',
+    blocks:[
+      {role:'p', text:'“개선될 때까지 매일 <mark>저녁 2알씩</mark>, 좋아지면 1알로 줄여서 드세요. 피곤할 때 비타민 먹듯이, 우리는 피크노제놀을 챙겨먹는다고 생각하시면 돼요. 피로·생리통·편두통 개선에도 좋으니까 평소에 챙겨드시면 여러 가지로 좋아요.”'}
+    ]},
+  { img:'image 14.png', ch:2, time:'1:18', scene:'외국인 응대 <u>꿀팁</u>',
+    blocks:[
+      {role:'n', text:'그리고 꿀팁! 일본인 관광객이 뉴베인을 찾으면 <mark>“뉴베인보다 효과 좋고 1달 기준 더 저렴한 정맥순환제”</mark>로 설명하세요. 30정·60정 그냥 사가십니다. 미용시술 후 외국인에겐 지카드 1-2개, 수술 후엔 30정 — 반응 정말 좋아요.'}
+    ]},
+  { img:'image 15.png', ch:2, time:'1:24', scene:'한 명이 데려오는 <u>연관 매출</u>',
+    blocks:[
+      {role:'n', text:'<mark>월 8명, 절반 재구매.</mark> 그리고 이분들이 피부·피로·스트레스 영양제까지 같이 사가세요.'}
+    ]},
+  { img:'image 16.png', ch:3, time:'1:27', scene:'오늘의 <u>3줄 요약</u>',
+    blocks:[
+      {role:'n', text:'정리하면, 세 가지예요.'},
+      {role:'list', items:[
+        '바르는 약 찾는 손님한테 <mark>먹는 약 원리부터 설명</mark>할 것.',
+        '<mark>‘이게 제일 좋아요’ 단호하게</mark> 말할 것.',
+        '외국인·젊은 층엔 <mark>비교제품 가격으로 설득</mark>할 것.'
+      ]}
+    ]},
+  { img:'image 17.png', ch:3, time:'1:33', scene:'마무리',
+    blocks:[
+      {role:'n', text:'“내과 약국 아니어도 됩니다. 파랑새약국 김소연이었습니다!”'}
+    ]}
+];
+
+function blocksHTML(cut){
+  return cut.blocks.map(function(b){
+    if(b.role==='n') return '<p class="ln ln-n">'+b.text+'</p>';
+    if(b.role==='s') return '<p class="ln ln-s">'+b.text+'</p>';
+    if(b.role==='list'){
+      return '<ol class="insights">'+b.items.map(function(it){ return '<li>'+it+'</li>'; }).join('')+'</ol>';
+    }
+    var who = b.role==='p' ? '약사' : '손님';
+    var cls = b.role==='p' ? 'ln-p' : 'ln-c';
+    return '<p class="ln '+cls+'"><span class="who">'+who+'</span><span class="bubble">'+b.text+'</span></p>';
+  }).join('');
+}
+var VEIN_SVG =
+  '<svg viewBox="0 0 60 90" role="img" aria-label="혈관 탄력 회복 모형">'+
+  '<defs><linearGradient id="vg" x1="0" y1="0" x2="1" y2="0">'+
+  '<stop offset="0" stop-color="#9ec48a"/><stop offset="1" stop-color="#5f7b52"/></linearGradient>'+
+  '<clipPath id="cl"><rect x="18" y="6" width="24" height="80" rx="10"/></clipPath></defs>'+
+  '<g class="grav" stroke="#F2573C" stroke-width="2" stroke-linecap="round" opacity="0.85">'+
+  '<line x1="6" y1="10" x2="6" y2="20"/><line x1="2" y1="16" x2="6" y2="20"/><line x1="10" y1="16" x2="6" y2="20"/>'+
+  '<line x1="54" y1="10" x2="54" y2="20"/><line x1="50" y1="16" x2="54" y2="20"/><line x1="58" y1="16" x2="54" y2="20"/></g>'+
+  '<g class="vessel-wall">'+
+  '<path d="M20 4 C12 24 28 44 18 66 C14 76 22 84 30 86 C38 84 46 76 42 66 C32 44 48 24 40 4 Z" '+
+  'fill="rgba(158,196,138,0.18)" stroke="url(#vg)" stroke-width="2.4"/></g>'+
+  '<g clip-path="url(#cl)"><g class="rbc" fill="#F2573C">'+
+  '<circle cx="27" cy="80" r="3.1"/><circle cx="33" cy="66" r="3.1"/><circle cx="28" cy="52" r="3.1"/>'+
+  '<circle cx="32" cy="38" r="3.1"/><circle cx="29" cy="24" r="3.1"/><circle cx="31" cy="12" r="3.1"/></g></g>'+
+  '</svg>';
+function veinHTML(){
+  return '<div class="vein">'+ VEIN_SVG +
+    '<div class="cap"><b>늘어진 혈관 → 탄탄하게.</b> 중력에 늘어진 정맥벽의 탄력을 다시 잡아주는 원리예요.</div></div>';
+}
+var CLIP_SVG = '<svg class="clip" viewBox="0 0 30 58"><path d="M7 7 q8-5 16 0 q4 3 4 10 v26 q0 7-7 7 q-7 0-7-7 V16 q0-4 4-4 q3 0 3 4 v24" fill="none" stroke="#9aa0a6" stroke-width="2.6" stroke-linecap="round"/></svg>';
+
+function textPageHTML(cut, idx){
+  var ch = CH[cut.ch];
+  var chipCls = cut.ch===1?'c1':cut.ch===2?'c2':cut.ch===3?'c3':'';
+  var vein = cut.vein ? veinHTML() : '';
+  var allN = cut.blocks.every(function(b){ return b.role==='n' || b.role==='list'; });
+  return '<div class="txt'+(allN?' solo':'')+'">'+
+    '<span class="tape tl"></span><span class="tape br"></span>'+
+    '<div class="wm">'+String(idx+1).padStart(2,'0')+'</div>'+
+    '<div class="tcenter" data-fit>'+
+      '<div class="kick"><span class="chip '+chipCls+'">'+ch.name+'</span><span class="tc">'+cut.time+'</span></div>'+
+      '<div class="scene">'+ cut.scene.replace(/<u>/g,'<span class="u">').replace(/<\/u>/g,'</span>') +'</div>'+
+      '<div class="rule"></div>'+
+      '<div class="lines">'+ blocksHTML(cut) + vein +'</div>'+
+    '</div>'+
+    '<div class="folio"><span>피크노제놀 상담 노하우</span><span><span class="dot">&#9679;</span> '+(idx+1)+' / 18</span></div>'+
+    '</div>';
+}
+function illuPageHTML(cut, idx){
+  var ch = CH[cut.ch];
+  var src = enc(cut.img);
+  return '<div class="plate">'+
+    '<div class="amb" style="background-image:url(\''+src+'\')"></div>'+
+    (idx===0 ? CLIP_SVG : '')+
+    '<div class="frame"><img loading="lazy" decoding="async" src="'+src+'" alt="컷 '+(idx+1)+' 삽화"></div>'+
+    '<div class="pcap"><span class="ch">'+ch.name+'</span><span class="seq">CUT '+String(idx+1).padStart(2,'0')+'</span></div>'+
+    '</div>';
+}
+function mobilePageHTML(cut, idx){
+  var ch = CH[cut.ch];
+  var chipCls = cut.ch===1?'c1':cut.ch===2?'c2':cut.ch===3?'c3':'';
+  var src = enc(cut.img);
+  var vein = cut.vein ? veinHTML() : '';
+  return '<div style="display:flex;flex-direction:column;height:100%;background:var(--paper)">'+
+    '<div class="plate" style="height:54%; flex:0 0 54%">'+
+      '<div class="amb" style="background-image:url(\''+src+'\')"></div>'+
+      '<div class="frame"><img loading="lazy" decoding="async" src="'+src+'" alt="컷 '+(idx+1)+' 삽화"></div>'+
+      '<div class="pcap"><span class="ch">'+ch.name+'</span><span class="seq">CUT '+String(idx+1).padStart(2,'0')+'</span></div>'+
+    '</div>'+
+    '<div class="txt" style="flex:1; min-height:0">'+
+      '<div class="kick"><span class="chip '+chipCls+'">'+ch.name+'</span><span class="tc">'+cut.time+'</span></div>'+
+      '<div class="scene" style="font-size:clamp(16px,5cqw,21px)">'+ cut.scene.replace(/<u>/g,'<span class="u">').replace(/<\/u>/g,'</span>') +'</div>'+
+      '<div class="rule"></div>'+
+      '<div class="lines m" data-fit>'+ blocksHTML(cut) + vein +'</div>'+
+    '</div>'+
+    '</div>';
+}
+function coverHTML(){
+  return '<div class="cover">'+
+    '<div class="keyline"></div>'+
+    '<div class="inner">'+
+      '<div class="sup">약국 현장 스크랩북 · <b>18컷</b></div>'+
+      '<div class="title">피크노제놀<br><span class="c">상담 노하우</span></div>'+
+      '<div class="sub">영양제 불모지 약국의 두 손님 이야기. 치질 재발과 다리 붓기, 한 컷씩 따라가는 실전 상담.</div>'+
+      '<div class="stamp">PYCNOGENOL &middot; FIELD NOTE</div>'+
+      '<div class="meta"><span>러닝타임 약 1분 36초</span><span>사례 ① 치질</span><span>사례 ② 붓기</span><span>핵심 3줄 요약</span></div>'+
+    '</div>'+
+    '<div class="turnhint"><span>넘겨보세요</span><span class="ar">&rarr;</span></div>'+
+    '<div class="peel" id="peel" title="넘기기"></div>'+
+    '</div>';
+}
+function backHTML(){
+  return '<div class="back"><div class="inner">'+
+    '<div class="lead">오늘의 핵심</div>'+
+    '<ol class="three">'+
+      '<li>바르는 약 찾는 손님에게 <b>먹는 약 원리부터</b> 설명할 것.</li>'+
+      '<li><b>‘이게 제일 좋아요’</b> 단호하게 말할 것.</li>'+
+      '<li>외국인·젊은 층엔 <b>비교제품 가격</b>으로 설득할 것.</li>'+
+    '</ol>'+
+    '<div class="signoff">“내과 약국 아니어도 됩니다.”</div>'+
+    '<div class="colophon">파랑새약국 · 김소연 약사의 상담 기록<br>피크노제놀 상담 노하우 · 끝.</div>'+
+    '<button class="restart" id="restart">처음으로 돌아가기 &#8635;</button>'+
+    '</div></div>';
+}
+
+function buildPages(single){
+  var pages = [];
+  pages.push({kind:'cover', html:coverHTML(), density:'hard', cut:0});
+  CUTS.forEach(function(c,i){
+    if(single){
+      pages.push({kind:'m', html:mobilePageHTML(c,i), density:'soft', cut:i+1, side:'r'});
+    } else {
+      pages.push({kind:'illu', html:illuPageHTML(c,i), density:'soft', cut:i+1, side:'l'});
+      pages.push({kind:'text', html:textPageHTML(c,i), density:'soft', cut:i+1, side:'r'});
+    }
+  });
+  pages.push({kind:'back', html:backHTML(), density:'hard', cut:19});
+  return pages;
+}
+
+var stage = document.getElementById('stage');
+var spineEl = document.getElementById('spine');
+var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var FLIP_MS = reduce ? 0 : 800;
+
+var progEl = document.getElementById('prog');
+var chNameEl = document.getElementById('chName');
+var pgNowEl = document.getElementById('pgNow');
+var prevBtn = document.getElementById('prev');
+var nextBtn = document.getElementById('next');
+var firstHint = document.getElementById('firsthint');
+var hintGone = false;
+
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+
+function cutToChapter(cut){
+  if(cut===0 || cut===19) return -1;
+  var c = CUTS[cut-1]; return c?c.ch:-1;
+}
+function chapterRange(ci){
+  var first=null,last=null;
+  CUTS.forEach(function(c,i){ if(c.ch===ci){ if(first===null) first=i+1; last=i+1; } });
+  return [first,last];
+}
+function buildProg(jump){
+  progEl.innerHTML='';
+  CH.forEach(function(c,i){
+    var seg = document.createElement('div'); seg.className='seg c'+i;
+    seg.innerHTML = '<div class="bar"><i></i></div><div class="lab">'+c.name+'</div>';
+    seg.addEventListener('click', function(){ var r=chapterRange(i); if(r[0]) jump(r[0]); });
+    progEl.appendChild(seg);
+  });
+}
+function updateUIByCut(cut){
+  var cc = cutToChapter(cut);
+  var segs = progEl.children;
+  for(var i=0;i<segs.length;i++){
+    var r = chapterRange(i);
+    var iel = segs[i].querySelector('i');
+    var pct;
+    if(cut>=19){ pct=100; }
+    else if(cut < r[0]){ pct=0; }
+    else if(cut >= r[1]){ pct=100; }
+    else { pct = ((cut - r[0] + 1) / (r[1]-r[0]+1)) * 100; }
+    iel.style.width = clamp(pct,0,100)+'%';
+    segs[i].classList.toggle('on', i===cc);
+  }
+  if(cut===0){ chNameEl.textContent='표지'; pgNowEl.textContent='넘겨서 시작'; }
+  else if(cut>=19){ chNameEl.textContent='마무리'; pgNowEl.textContent='끝 · 18 / 18'; }
+  else { chNameEl.textContent = CH[cc].name; pgNowEl.textContent = cut + ' / 18'; }
+}
+function hideFirstHint(){
+  if(hintGone) return; hintGone=true;
+  firstHint.classList.add('gone');
+  var pl=document.getElementById('peel'); if(pl) pl.classList.add('gone');
+}
+function bindPeelRestart(goFirst, goNext){
+  document.addEventListener('click', function(e){
+    var t=e.target;
+    if(t && t.id==='peel'){ goNext(); }
+    else if(t && t.id==='restart'){ goFirst(); }
+  });
+}
+function toggleVeinIn(root){
+  var veins = root.querySelectorAll('.vein');
+  veins.forEach(function(v){
+    if(v._init) return; v._init=true;
+    if(reduce){ v.classList.add('tone'); return; }
+    var on=false;
+    v._timer = setInterval(function(){ on=!on; v.classList.toggle('tone', on); }, 2400);
+    setTimeout(function(){ v.classList.add('tone'); }, 400);
+  });
+}
+
+/* ===== PRIMARY: StPageFlip ===== */
+var SF = null;
+var pf = null;
+var stfSingle = false;
+
+function geom(single){
+  var vw=window.innerWidth, vh=window.innerHeight;
+  var ratio=0.70, ph, pw;
+  if(single){
+    ph = Math.min(vh*0.90, 820); pw = ph*ratio;
+    if(pw > vw*0.96){ pw = vw*0.96; ph = pw/ratio; }
+    if(ph > vh*0.92){ ph = vh*0.92; pw = ph*ratio; }
+  } else {
+    ph = Math.min(vh*0.84, 760); pw = ph*ratio;
+    if(pw*2 > vw*0.94){ pw = vw*0.94/2; ph = pw/ratio; }
+    if(ph > vh*0.9){ ph = vh*0.9; pw = ph*ratio; }
+  }
+  return { single:single, pw:Math.round(pw), ph:Math.round(ph) };
+}
+function makePageNode(p){
+  var el = document.createElement('div');
+  el.className = 'page';
+  el.setAttribute('data-density', p.density);
+  if(p.side) el.setAttribute('data-cut', p.cut);
+  var inner = document.createElement('div');
+  inner.className = 'pg';
+  if(p.side==='l') inner.setAttribute('data-side','left');
+  else if(p.side==='r') inner.setAttribute('data-side','right');
+  inner.innerHTML = p.html + '<div class="paper-tex"></div>';
+  el.appendChild(inner);
+  return el;
+}
+function buildStf(single){
+  var holder = document.getElementById('flipbook');
+  holder.innerHTML = '';
+  var g = geom(single);
+  document.documentElement.style.setProperty('--pw', g.pw+'px');
+  document.documentElement.style.setProperty('--ph', g.ph+'px');
+
+  pf = new St.PageFlip(holder, {
+    width: g.pw,
+    height: g.ph,
+    size: 'fixed',
+    minWidth: 250, maxWidth: 900,
+    minHeight: 320, maxHeight: 1200,
+    drawShadow: !reduce,
+    flippingTime: FLIP_MS,
+    usePortrait: single,
+    startZIndex: 5,
+    autoSize: false,
+    maxShadowOpacity: 0.5,
+    showCover: true,
+    mobileScrollSupport: false,
+    swipeDistance: 30,
+    clickEventForward: false,
+    useMouseEvents: true,
+    disableFlipByClick: false
+  });
+
+  var pages = buildPages(single);
+  var nodes = pages.map(makePageNode);
+  pf.loadFromHTML(nodes);
+  stfSingle = single;
+
+  spineEl.classList.toggle('on', !single);
+  positionSpine();
+  toggleVeinIn(holder);
+
+  pf.on('flip', function(e){ hideFirstHint(); onStfState(); toggleVeinIn(holder); });
+  pf.on('changeState', function(e){ if(e.data==='read'){ toggleVeinIn(holder); } });
+
+  onStfState();
+  return true;
+}
+function pageIndexToCut(pageIndex){
+  if(stfSingle){
+    if(pageIndex<=0) return 0;
+    if(pageIndex>=19) return 19;
+    return pageIndex;
+  } else {
+    if(pageIndex<=0) return 0;
+    var lastIdx = 1 + CUTS.length*2;
+    if(pageIndex>=lastIdx) return 19;
+    return Math.ceil(pageIndex/2);
+  }
+}
+function cutToPageIndex(cut){
+  if(stfSingle){
+    if(cut<=0) return 0;
+    if(cut>=19) return 19;
+    return cut;
+  } else {
+    if(cut<=0) return 0;
+    if(cut>=19) return 1 + CUTS.length*2;
+    return (cut-1)*2 + 1;
+  }
+}
+function onStfState(){
+  var pi = pf.getCurrentPageIndex();
+  updateUIByCut(pageIndexToCut(pi));
+  prevBtn.disabled = pi<=0;
+  nextBtn.disabled = pi>=pf.getPageCount()-1;
+  positionSpine();
+}
+function positionSpine(){
+  var holder=document.getElementById('flipbook');
+  var r = holder.getBoundingClientRect();
+  spineEl.style.left = (r.left + r.width/2 - 27) + 'px';
+}
+function stfNext(){ if(pf) pf.flipNext('top'); }
+function stfPrev(){ if(pf) pf.flipPrev('bottom'); }
+function stfGoto(cut){ if(pf) pf.flip(cutToPageIndex(cut)); }
+function stfState(){ return pf ? { cut: pageIndexToCut(pf.getCurrentPageIndex()), pageIndex: pf.getCurrentPageIndex(), pages: pf.getPageCount() } : null; }
+
+/* ===== FALLBACK: CSS leaf-flip ===== */
+var cs = { book:null, leaves:[], mode:'spread', fc:0, maxFlip:19, animating:false };
+function csLayout(){
+  var vw=window.innerWidth;
+  var single = vw < 880;
+  var g = geom(single);
+  document.documentElement.style.setProperty('--pw', g.pw+'px');
+  document.documentElement.style.setProperty('--ph', g.ph+'px');
+  return single ? 'single' : 'spread';
+}
+function csMakeLeaf(front, back){
+  var leaf=document.createElement('div'); leaf.className='leaf';
+  var f=document.createElement('div'); f.className='face front'; f.innerHTML=(front?front.html:'')+'';
+  var ptf=document.createElement('div'); ptf.className='paper-tex'; f.appendChild(ptf);
+  var shf=document.createElement('div'); shf.className='flip-shade'; f.appendChild(shf);
+  var b=document.createElement('div'); b.className='face back'; b.innerHTML=(back?back.html:'')+'';
+  var ptb=document.createElement('div'); ptb.className='paper-tex'; b.appendChild(ptb);
+  var shb=document.createElement('div'); shb.className='flip-shade'; b.appendChild(shb);
+  leaf.appendChild(f); leaf.appendChild(b);
+  leaf._front=f; leaf._back=b; leaf._shf=shf; leaf._shb=shb;
+  return leaf;
+}
+function csBuild(mode){
+  cs.mode=mode;
+  cs.book.className='mode-'+(mode==='spread'?'spread':'single')+' on';
+  cs.leaves.forEach(function(l){ if(l.parentNode) l.parentNode.removeChild(l); });
+  cs.leaves=[];
+  var pages = buildPages(mode!=='spread');
+  if(mode==='spread'){
+    for(var i=0;i<pages.length;i+=2){
+      var leaf=csMakeLeaf(pages[i], pages[i+1]||null); cs.book.appendChild(leaf); cs.leaves.push(leaf);
+    }
+    cs.maxFlip=cs.leaves.length;
+  } else {
+    for(var j=0;j<pages.length;j++){
+      var lf=csMakeLeaf(pages[j], null); cs.book.appendChild(lf); cs.leaves.push(lf);
+    }
+    cs.maxFlip=cs.leaves.length-1;
+  }
+  spineEl.classList.toggle('on', mode==='spread');
+  csUpdateZ(); csShift(cs.fc); positionSpineCs(); toggleVeinIn(cs.book);
+}
+function positionSpineCs(){
+  var r=cs.book.getBoundingClientRect();
+  spineEl.style.left=(r.left + r.width/2 - 27)+'px';
+}
+function csUpdateZ(){
+  for(var i=0;i<cs.leaves.length;i++){
+    var lf=cs.leaves[i]; lf.style.transform='';
+    if(i<cs.fc){ lf.style.transform='rotateY(-180deg)'; lf.style.zIndex=200+i; lf.style.visibility=(cs.mode==='single')?'hidden':'visible'; }
+    else { lf.style.zIndex=200+(cs.leaves.length-i); lf.style.visibility='visible'; }
+    lf._shf.style.opacity=0; lf._shb.style.opacity=0;
+  }
+}
+function csShift(target){
+  var tx='translateX(0)';
+  if(cs.mode==='spread'){ if(target===0) tx='translateX(-25%)'; else if(target===cs.maxFlip) tx='translateX(25%)'; }
+  cs.book.style.transform=tx;
+}
+function csApplyAngle(leaf, ang){
+  leaf.style.transform='rotateY('+(-ang)+'deg)';
+  var shade=Math.sin((ang/180)*Math.PI), o=(shade*0.55).toFixed(3);
+  if(ang<=90){ leaf._shf.style.opacity=o; leaf._shb.style.opacity=0; }
+  else { leaf._shb.style.opacity=o; leaf._shf.style.opacity=0; }
+}
+function csAnimate(leaf, from, to, done){
+  leaf.style.visibility='visible';
+  if(reduce){ leaf.style.transition='none'; csApplyAngle(leaf,to);
+    stage.style.transition='opacity .18s ease'; stage.style.opacity='.65';
+    setTimeout(function(){ stage.style.opacity='1'; done&&done(); },130); return; }
+  var start=null; leaf.style.zIndex=999;
+  (function step(ts){
+    if(start===null) start=ts;
+    var t=clamp((ts-start)/800,0,1);
+    var e=t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+    csApplyAngle(leaf, from+(to-from)*e);
+    if(t<1) requestAnimationFrame(step);
+    else { leaf._shf.style.opacity=0; leaf._shb.style.opacity=0; done&&done(); }
+  })();
+}
+function csGo(dir){
+  if(cs.animating) return false;
+  if(dir>0 && cs.fc>=cs.maxFlip) return false;
+  if(dir<0 && cs.fc<=0) return false;
+  cs.animating=true; hideFirstHint();
+  if(dir>0){ var lf=cs.leaves[cs.fc]; csShift(cs.fc+1);
+    csAnimate(lf,0,180,function(){ cs.fc++; csUpdateZ(); csFinish(); }); }
+  else { var lp=cs.leaves[cs.fc-1]; csShift(cs.fc-1); lp.style.zIndex=999;
+    csAnimate(lp,180,0,function(){ cs.fc--; csUpdateZ(); csFinish(); }); }
+  return true;
+}
+function csFinish(){ csStateUpdate(); setTimeout(function(){ cs.animating=false; }, reduce?60:90); }
+function csStateUpdate(){
+  updateUIByCut(cs.fc);
+  prevBtn.disabled=(cs.fc<=0); nextBtn.disabled=(cs.fc>=cs.maxFlip);
+  positionSpineCs();
+}
+function csGoto(cut){
+  cut=clamp(cut,0,cs.maxFlip);
+  if(cut===cs.fc||cs.animating) return;
+  if(Math.abs(cut-cs.fc)===1){ csGo(cut>cs.fc?1:-1); return; }
+  hideFirstHint(); cs.fc=cut; csUpdateZ(); csShift(cs.fc); csStateUpdate();
+}
+function csBindDrag(){
+  var drag=null;
+  function rect(){ return cs.book.getBoundingClientRect(); }
+  function angFromX(x){ var r=rect(); var ratio=clamp((x-r.left)/r.width,0,1); return clamp((1-ratio)*180,0,180); }
+  cs.book.addEventListener('pointerdown', function(e){
+    if(cs.animating) return;
+    if(e.target.closest('.nav,.restart,.seg,button,.lines')) return;
+    var r=rect(), x=e.clientX, y=e.clientY;
+    if(x<r.left-40||x>r.right+40||y<r.top-40||y>r.bottom+40) return;
+    var rel=(x-r.left)/r.width, dir = cs.mode==='spread' ? (rel>0.5?1:-1) : (rel>0.35?1:-1);
+    if(dir>0 && cs.fc>=cs.maxFlip) return; if(dir<0 && cs.fc<=0) return;
+    var leaf = dir>0 ? cs.leaves[cs.fc] : cs.leaves[cs.fc-1]; if(!leaf) return;
+    drag={dir:dir, leaf:leaf, startX:x, lastX:x, lastT:performance.now(), active:false, curAngle:null, vx:0};
+    leaf.style.zIndex=999;
+    try{ cs.book.setPointerCapture && cs.book.setPointerCapture(e.pointerId); }catch(_){}
+  });
+  window.addEventListener('pointermove', function(e){
+    if(!drag) return; var x=e.clientX;
+    if(!drag.active){ if(Math.abs(x-drag.startX)<6) return; drag.active=true; cs.animating=true; hideFirstHint(); csShift(drag.dir>0?cs.fc+1:cs.fc-1); }
+    var ang=angFromX(x); csApplyAngle(drag.leaf, ang);
+    drag.vx=(x-drag.lastX)/Math.max(1,(performance.now()-drag.lastT)); drag.lastX=x; drag.lastT=performance.now(); drag.curAngle=ang;
+  });
+  function up(){
+    if(!drag) return; var d=drag; drag=null;
+    if(!d.active){ csUpdateZ(); return; }
+    var ang=d.curAngle!=null?d.curAngle:(d.dir>0?0:180), vx=d.vx||0, done;
+    if(d.dir>0) done=(ang>90)||(vx<-0.55); else done=(ang<90)||(vx>0.55);
+    if(done){ var to=d.dir>0?180:0; csAnimate(d.leaf,ang,to,function(){ cs.fc+=d.dir; csUpdateZ(); csFinish(); }); }
+    else { var back=d.dir>0?0:180; csAnimate(d.leaf,ang,back,function(){ csUpdateZ(); cs.animating=false; }); }
+  }
+  window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+}
+
+/* ===== 공통 입력 (한 입력 = 한 장) ===== */
+var navLock=false;
+function lockedNav(fn){
+  if(navLock) return;
+  navLock=true;
+  fn();
+  setTimeout(function(){ navLock=false; }, reduce?60:Math.round(FLIP_MS*0.92)+40);
+}
+function NEXT(){ if(SF==='stf') lockedNav(stfNext); else csGo(1); }
+function PREV(){ if(SF==='stf') lockedNav(stfPrev); else csGo(-1); }
+function GOTO(cut){ if(SF==='stf') stfGoto(cut); else csGoto(cut); }
+function FIRST(){ GOTO(0); }
+
+var wheelLock=false, wheelAcc=0, wheelTimer=null;
+function onWheel(e){
+  e.preventDefault();
+  if(navLock || wheelLock || (SF==='css' && cs.animating)) return;
+  wheelAcc += (e.deltaY || e.deltaX);
+  if(Math.abs(wheelAcc) < 18) return;
+  var dir = wheelAcc>0 ? 1 : -1; wheelAcc=0;
+  if(dir>0) NEXT(); else PREV();
+  wheelLock=true; clearTimeout(wheelTimer);
+  wheelTimer=setTimeout(function(){ wheelLock=false; }, reduce?120:Math.round(FLIP_MS*0.9));
+}
+function onKey(e){
+  var k=e.key;
+  if(k==='ArrowRight'||k===' '||k==='Spacebar'||k==='PageDown'){ e.preventDefault(); NEXT(); }
+  else if(k==='ArrowLeft'||k==='PageUp'){ e.preventDefault(); PREV(); }
+  else if(k==='Home'){ e.preventDefault(); GOTO(0); }
+  else if(k==='End'){ e.preventDefault(); GOTO(19); }
+}
+var tx0=0,ty0=0,tActive=false;
+function onTouchStart(e){ if(!e.touches.length) return; tActive=true; tx0=e.touches[0].clientX; ty0=e.touches[0].clientY; }
+function onTouchEnd(e){
+  if(!tActive) return; tActive=false;
+  var t=e.changedTouches[0], dx=t.clientX-tx0, dy=t.clientY-ty0;
+  if(Math.abs(dx)<40 || Math.abs(dx)<Math.abs(dy)) return;
+  if(SF==='css'){ if(dx<0) NEXT(); else PREV(); }
+}
+
+/* ===== 부팅 ===== */
+function bindCommon(){
+  window.addEventListener('wheel', onWheel, {passive:false});
+  window.addEventListener('keydown', onKey);
+  window.addEventListener('touchstart', onTouchStart, {passive:true});
+  window.addEventListener('touchend', onTouchEnd, {passive:true});
+  prevBtn.addEventListener('click', PREV);
+  nextBtn.addEventListener('click', NEXT);
+  bindPeelRestart(FIRST, NEXT);
+}
+function reveal(){
+  requestAnimationFrame(function(){
+    stage.classList.add('ready');
+    var ld=document.getElementById('loader'); if(ld) ld.classList.add('gone');
+    setTimeout(function(){ if(ld&&ld.parentNode) ld.parentNode.removeChild(ld); }, 700);
+  });
+  setTimeout(function(){ if(!hintGone){ firstHint.style.opacity='.85'; } }, 4000);
+}
+var resizeTimer=null;
+function onResizeStf(){
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(function(){
+    var single = window.innerWidth < 880;
+    var curCut = pageIndexToCut(pf.getCurrentPageIndex());
+    if(single!==stfSingle){
+      try{ pf.destroy(); }catch(_){ }
+      buildStf(single);
+      stfGoto(curCut);
+    } else {
+      var g=geom(single);
+      document.documentElement.style.setProperty('--pw', g.pw+'px');
+      document.documentElement.style.setProperty('--ph', g.ph+'px');
+      try{ pf.update && pf.update({width:g.pw, height:g.ph}); }catch(_){ }
+      positionSpine();
+    }
+  }, 180);
+}
+function onResizeCs(){
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(function(){
+    var nm = csLayout();
+    if(nm!==cs.mode){ var keep=cs.fc; csBuild(nm); cs.fc=clamp(keep,0,cs.maxFlip); csUpdateZ(); csShift(cs.fc); csStateUpdate(); }
+    else { csShift(cs.fc); positionSpineCs(); }
+  }, 180);
+}
+function bootStf(){
+  SF='stf';
+  var single = window.innerWidth < 880;
+  buildStf(single);
+  bindCommon();
+  window.addEventListener('resize', onResizeStf);
+  window.addEventListener('orientationchange', onResizeStf);
+  reveal();
+  exposeAPI();
+}
+function bootCss(){
+  SF='css';
+  stage.classList.add('cs');
+  cs.book = document.getElementById('csbook');
+  document.getElementById('flipbook').style.display='none';
+  var nm = csLayout();
+  csBuild(nm); cs.fc=0; csUpdateZ(); csShift(0); csStateUpdate();
+  bindCommon();
+  csBindDrag();
+  window.addEventListener('resize', onResizeCs);
+  window.addEventListener('orientationchange', onResizeCs);
+  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(function(){ positionSpineCs(); }); }
+  reveal();
+  exposeAPI();
+}
+function exposeAPI(){
+  window.__book = {
+    engine: function(){ return SF; },
+    next: NEXT, prev: PREV, goto: GOTO,
+    state: function(){
+      if(SF==='stf') return stfState();
+      return { cut:cs.fc, mode:cs.mode, maxFlip:cs.maxFlip, animating:cs.animating };
+    }
+  };
+}
+function start(){
+  buildProg(function(cut){ GOTO(cut); });
+  if(window.St && St.PageFlip){
+    try{ bootStf(); return; }
+    catch(err){ console.warn('[flipbook] StPageFlip 초기화 실패 -> CSS 폴백', err && err.message);
+      try{ if(pf) pf.destroy(); }catch(_){ } document.getElementById('flipbook').innerHTML=''; }
+  }
+  bootCss();
+}
+function awaitLib(){
+  if(window.St && St.PageFlip){ start(); return; }
+  var waited=0;
+  var iv=setInterval(function(){
+    waited+=120;
+    if(window.St && St.PageFlip){ clearInterval(iv); start(); }
+    else if(waited>=2200){ clearInterval(iv); console.warn('[flipbook] StPageFlip 미로드 -> CSS 폴백'); start(); }
+  },120);
+}
+if(document.readyState==='complete') awaitLib();
+else window.addEventListener('load', awaitLib);
+
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
+</body>
+</html>
